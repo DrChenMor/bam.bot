@@ -37,7 +37,8 @@ export function emailShell(title: string, body: string, footer = "") {
 <tr><td align="center" style="padding:44px 24px 8px;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-0.03em">${title}</td></tr>
 <tr><td style="padding:12px 24px 0;font-size:17px;line-height:1.5;color:#1d1d1f">${body}</td></tr>
 <tr><td style="padding:36px 24px 40px"><div style="border-top:1px solid #d2d2d7;padding-top:16px;font-size:12px;line-height:1.6;color:#86868b">
-BamBot is a free, volunteer-run service for the WA community. Not affiliated with Coles or Osem.${footer ? "<br>" + footer : ""}</div></td></tr>
+BamBot is a free, volunteer-run service for the WA community. Not affiliated with Coles or Osem.${footer ? "<br>" + footer : ""}
+<br>Sponsored by <a href="https://www.train2aus.com/?utm_source=bambot&utm_medium=sponsor" style="color:#2251d1;text-decoration:none">Train2Aus</a>, a blog about moving to and living in Australia.</div></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

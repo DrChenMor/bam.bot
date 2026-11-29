@@ -21,9 +21,27 @@ export function Nav() {
   );
 }
 
+const SPONSOR_URL = "https://www.train2aus.com/?utm_source=bambot&utm_medium=sponsor";
+
 export function Footer() {
   return (
     <footer className="border-t border-line px-5 py-14 text-sm text-muted">
+      <div className="mx-auto mb-12 flex max-w-6xl flex-col items-center gap-3 text-center">
+        <p className="text-[13px]">Sponsored by</p>
+        {/* white pill: the logo has dark lettering, so it needs a light backdrop in dark mode too */}
+        <a
+          href={SPONSOR_URL}
+          target="_blank"
+          rel="noopener"
+          aria-label="Train2Aus, a blog about moving to and living in Australia"
+          className="rounded-full bg-white px-6 py-3 shadow-[0_1px_0_rgb(0_0_0_/_0.04),0_8px_24px_rgb(34_81_209_/_0.08)] ring-1 ring-line transition-transform hover:scale-[1.02] active:scale-[0.98]"
+        >
+          <img src="/sponsors/train2aus.svg" alt="Train2Aus" width={160} height={45} className="h-9 w-auto" />
+        </a>
+        <p className="font-[family-name:var(--font-hebrew)] text-[13px]" dir="rtl" lang="he">
+          רכבת לאוסטרליה. בלוג על המעבר והחיים באוסטרליה.
+        </p>
+      </div>
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[2fr_1fr_1fr]">
         <div>
           <p className="text-base font-semibold text-ink">BamBot WA</p>

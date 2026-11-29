@@ -325,6 +325,7 @@ def subject_for(changes, labels):
 FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif"
 INK, GREY, LIGHT, LINE = "#1d1d1f", "#6e6e73", "#f5f5f7", "#d2d2d7"
 GREEN, ORANGE, BLUE = "#008009", "#b64400", "#0066cc"
+SPONSOR_URL = "https://www.train2aus.com/?utm_source=bambot&utm_medium=sponsor"
 
 TAGLINES = {
     "bamba-100": "The original. In its most generous size.",
@@ -497,6 +498,7 @@ def render_email(config, run, subscriber, changes, kind="instant", when=""):
     o.append(f"<tr><td style=\"padding:28px 24px 40px\"><div style=\"border-top:1px solid {LINE};padding-top:16px;font-size:12px;line-height:1.6;color:#86868b\">"
              f"Stock is what Coles shows online for each store and can change without notice. "
              f"BamBot is a free, volunteer-run service for the WA community.<br>"
-             f"<a href=\"{unsubscribe_url(subscriber['email'])}\" style=\"color:{BLUE};text-decoration:none\">Unsubscribe</a> · BamBot WA, Perth</div></td></tr>")
+             f"<a href=\"{unsubscribe_url(subscriber['email'])}\" style=\"color:{BLUE};text-decoration:none\">Unsubscribe</a> · BamBot WA, Perth<br>"
+             f"Sponsored by <a href=\"{SPONSOR_URL}\" style=\"color:{BLUE};text-decoration:none\">Train2Aus</a>, a blog about moving to and living in Australia.</div></td></tr>")
     o.append("</table></td></tr></table></body></html>")
     return "".join(o)
