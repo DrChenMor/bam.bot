@@ -334,7 +334,7 @@ export function Specs({ image, storeCount }: { image: string | null; storeCount:
           </Reveal>
           <Reveal delay={0.15} className="rounded-[28px] border border-line p-8">
             <p className="text-6xl font-semibold tracking-[-0.04em]">{storeCount}</p>
-            <p className="mt-3 text-lg text-muted">Perth Coles stores. The three that sell Osem online get checked every two hours.</p>
+            <p className="mt-3 text-lg text-muted">Perth Coles stores. Four checked three times a day, the rest once a day.</p>
           </Reveal>
           <Reveal delay={0.2} className="rounded-[28px] bg-ink p-8 text-bg md:col-span-2">
             <p className="text-4xl font-semibold tracking-[-0.03em]">Bissli Grill</p>

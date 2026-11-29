@@ -11,7 +11,7 @@ const FREQUENCIES = [
   { key: "daily", title: "Daily roundup", body: "One email at 3pm. Just before school pickup." },
   { key: "restock", title: "Restocks only", body: "Good news only. An email when something you follow is back." },
   { key: "immediate", title: "Every change", body: "Restocks and sell-outs, as they happen." },
-  { key: "every-check", title: "Every check", body: "Up to eight a day. We don't judge. We do worry." },
+  { key: "every-check", title: "Every check", body: "Up to three a day. We don't judge. We do worry." },
 ];
 
 const WATCH_GROUPS = [

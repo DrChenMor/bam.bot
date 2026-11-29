@@ -8,13 +8,13 @@
     {"key": "inglewood",       "name": "Inglewood",       "id": "383", "address": "83-91 Salisbury Street, Inglewood WA 6052",            "url": "https://www.coles.com.au/find-stores/coles/wa/inglewood-383"},
     {"key": "balcatta",        "name": "Balcatta",        "id": "378", "address": "Wanneroo Rd & Amelia St, Balcatta WA 6021",            "url": "https://www.coles.com.au/find-stores/coles/wa/balcatta-378"},
     {"key": "ocean-keys",      "name": "Ocean Keys",      "id": "375", "address": "Ocean Keys Bvd & Key Largo Drv, Clarkson WA 6030",     "url": "https://www.coles.com.au/find-stores/coles/wa/ocean-keys-375"},
-    {"key": "forest-lakes",    "name": "Forest Lakes",    "id": "306", "address": "Forest Lakes Dr & Murdoch Rd, Thornlie WA 6108",       "url": "https://www.coles.com.au/find-stores/coles/wa/forest-lakes-306"}
+    {"key": "forest-lakes",    "name": "Forest Lakes", "every_run": true,    "id": "306", "address": "Forest Lakes Dr & Murdoch Rd, Thornlie WA 6108",       "url": "https://www.coles.com.au/find-stores/coles/wa/forest-lakes-306"}
   ],
   "search_term": "osem",
-  "_stores_note": "every_run stores list Osem online and are checked every run; the rest are checked about once a day (one per run at most) in case they start listing it",
+  "_stores_note": "every_run stores are checked on all 3 daily runs (morning, around noon, evening); the rest once a day, at most daily_stores_per_run per run",
   "daily_store_every_hours": 20,
-  "daily_stores_per_run": 1,
-  "gap_seconds": [40, 90],
+  "daily_stores_per_run": 2,
+  "gap_seconds": [50, 110],
   "brand_filter": "osem",
   "watch_groups": [
     {"key": "bamba-100",      "label": "Bamba 100g",           "hint": "The classic family bag"},
