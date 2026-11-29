@@ -3,7 +3,12 @@ import type { ProductView, SiteData, StoreView } from "@/lib/data";
 import { isBissliGrill } from "@/lib/data";
 import { ProductShot } from "./ProductShot";
 import { InfoSheetButton } from "./Sheets";
+import { StorePopup } from "./StorePopup";
 import { Reveal, WatchButton } from "./ui";
+
+function storeRows(p: ProductView, stores: StoreView[]) {
+  return stores.map((s) => ({ name: s.name, state: p.stock[s.key] ?? null }));
+}
 
 function StockLine({ p, total }: { p: ProductView; total: number }) {
   if (p.inCount === 0) return <span className="text-warn">Sold out at all {total} stores</span>;
@@ -184,12 +189,19 @@ export function BissliSection({ data }: { data: SiteData }) {
                   Best in class
                 </span>
               )}
-              {p.image ? <ProductShot src={p.image} alt={bissliName(p)} className="mx-auto aspect-square w-44" /> : <GrillArt />}
-              <h3 className="mt-6 text-xl leading-snug font-semibold">{bissliName(p)}</h3>
-              <p className="mt-1 text-muted">
-                {[p.size, p.price].filter(Boolean).join(", ")}
-                {grill && <span className="block text-sm">Coles calls it BBQ. We let them.</span>}
-              </p>
+              <StorePopup
+                title={bissliName(p)}
+                detail={[p.size, p.price].filter(Boolean).join(", ")}
+                rows={storeRows(p, data.stores)}
+                className="block w-full"
+              >
+                {p.image ? <ProductShot src={p.image} alt={bissliName(p)} className="mx-auto aspect-square w-44" /> : <GrillArt />}
+                <span className="mt-6 block text-xl leading-snug font-semibold">{bissliName(p)}</span>
+                <span className="mt-1 block text-muted">
+                  {[p.size, p.price].filter(Boolean).join(", ")}
+                  {grill && <span className="block text-sm">Coles calls it BBQ. We let them.</span>}
+                </span>
+              </StorePopup>
               <p className="mt-auto pt-4 font-medium">
                 <StockLine p={p} total={total} />
               </p>
@@ -288,20 +300,28 @@ export function RestSection({ data }: { data: SiteData }) {
     <section id="rest" className="py-24 md:py-32">
       <Reveal className="mx-auto max-w-6xl px-5">
         <h2 className="text-4xl font-semibold tracking-[-0.04em] md:text-6xl">And the rest of the range.</h2>
-        <p className="mt-4 max-w-xl text-lg text-muted">Couscous, soup mix, crackers. Everything else that tastes like home.</p>
+        <p className="mt-4 max-w-xl text-lg text-muted">Couscous, soup mix, crackers. Everything else that tastes like home. Tap one to see where.</p>
       </Reveal>
       <div className="marquee mt-12 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
         <ul className="marquee-track flex w-max gap-4">
           {loop.map((p, i) => (
-            <li key={`${p.name}-${i}`} aria-hidden={i >= rest.length} className="flex w-[300px] items-center gap-4 rounded-[20px] bg-surface p-4">
-              <ProductShot src={p.image} alt={p.short} className="h-16 w-16 shrink-0" />
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{p.short}</p>
-                <p className="text-sm text-muted">{[p.size, p.price].filter(Boolean).join(", ")}</p>
-                <p className="text-sm">
-                  <StockLine p={p} total={total} />
-                </p>
-              </div>
+            <li key={`${p.name}-${i}`} aria-hidden={i >= rest.length}>
+              <StorePopup
+                title={p.short}
+                detail={[p.size, p.price].filter(Boolean).join(", ")}
+                rows={storeRows(p, data.stores)}
+                hidden={i >= rest.length}
+                className="flex w-[300px] items-center gap-4 rounded-[20px] bg-surface p-4 hover:bg-surface-2"
+              >
+                <ProductShot src={p.image} alt={p.short} className="h-16 w-16 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{p.short}</span>
+                  <span className="block text-sm text-muted">{[p.size, p.price].filter(Boolean).join(", ")}</span>
+                  <span className="block text-sm">
+                    <StockLine p={p} total={total} />
+                  </span>
+                </span>
+              </StorePopup>
             </li>
           ))}
         </ul>

@@ -217,3 +217,18 @@ def test_site_url_accepts_bare_domain(monkeypatch):
                       ("", "")]:
         monkeypatch.setenv("SITE_URL", raw)
         assert bc.site_url() == want
+
+
+def test_stats_ignore_no_price_listings_and_reset_after_long_gaps():
+    s = empty_stats()
+    def run(ts, avail, price):
+        update_stats(s, [store("dianella", [prod(B100, avail, price)], ts=ts)], CFG)
+    run("2026-01-01T09:00:00+08:00", True, "$4.00")
+    for d in range(2, 30):  # four weeks of "no price": not sold online, not "sold out"
+        run(f"2026-01-{d:02d}T09:00:00+08:00", False, "n/a")
+    run("2026-02-01T09:00:00+08:00", False, "$4.00")  # first real reading after a long gap
+    run("2026-02-01T11:00:00+08:00", True, "$4.00")  # a real restock 2 hours later
+    p = s["stores"]["dianella"]["products"][B100]
+    assert p["seen"] == 3 and p["in"] == 2  # the 28 no-price checks don't count
+    assert p["sellouts"] == 0  # the gap isn't a sell-out
+    assert p["restocks"] == 1 and p["longest_out"]["hours"] == 2.0  # only the real 2-hour drought
