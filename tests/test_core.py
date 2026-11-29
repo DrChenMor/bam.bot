@@ -182,15 +182,27 @@ def test_store_cookie_is_zero_padded():
     assert not chk.same_store(None, "256")
 
 
-def test_rotation_visits_least_recent_stores_and_covers_everyone():
-    history = []
-    seen = set()
-    for i in range(3):
-        picked = chk.pick_stores(CFG, history)
-        assert len(picked) == CFG["stores_per_run"]
-        seen.update(s["key"] for s in picked)
-        history.append([store(s["key"], [prod(B100, True)], ts=f"2026-12-01T{9 + 2 * i:02d}:17:00+08:00") for s in picked])
-    assert seen == {s["key"] for s in CFG["stores"]}  # 3 runs x 3 stores covers all 9
+def test_osem_stores_every_run_others_once_a_day():
+    from datetime import datetime, timedelta
+    every = {s["key"] for s in CFG["stores"] if s.get("every_run")}
+    others = {s["key"] for s in CFG["stores"]} - every
+    assert every == {"dianella", "mirrabooka", "flinders-square"}
+
+    history, daily_seen = [], []
+    start = datetime.fromisoformat("2026-12-01T07:17:00+08:00")
+    for i in range(8):  # one day of runs, every 2 hours
+        now = start + timedelta(hours=2 * i)
+        picked = [s["key"] for s in chk.pick_stores(CFG, history, now=now)]
+        assert every <= set(picked)  # the Osem stores, every single run
+        extra = [k for k in picked if k in others]
+        assert len(extra) <= 1  # never more than one extra visit
+        daily_seen += extra
+        history.append([store(k, [prod(B100, True)], ts=now.isoformat()) for k in picked])
+    assert sorted(daily_seen) == sorted(others)  # each of the 6 checked exactly once that day
+
+    # next morning: those visited less than 20 hours ago are not due yet
+    picked = [s["key"] for s in chk.pick_stores(CFG, history, now=start + timedelta(hours=24))]
+    assert len([k for k in picked if k in others]) == 1
 
 
 def test_emails_use_each_stores_latest_good_check():

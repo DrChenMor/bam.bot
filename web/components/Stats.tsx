@@ -185,7 +185,7 @@ export function Stats({ stats }: { stats: SiteStats }) {
                   </ul>
                   {pending.length > 0 && (
                     <p className="mt-6 text-sm text-muted">
-                      Still collecting: {pending.map((s) => s.name).join(", ")}. New stores need about 10 days of checks.
+                      Still collecting: {pending.map((s) => s.name).join(", ")}. Stores that don't list Osem online show up here once they do.
                     </p>
                   )}
                 </div>

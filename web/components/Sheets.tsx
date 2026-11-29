@@ -38,7 +38,7 @@ const SHEETS: Record<string, { title: string; body: ReactNode }> = {
     title: "How we know.",
     body: (
       <>
-        <p>Every two hours, from 7am to 9pm, BamBot looks at what Coles shows online for a few of these nine stores, taking turns so each one gets checked several times a day.</p>
+        <p>The three stores that sell Osem online get checked every two hours, 7am to 9pm. The other six get a look once a day, in case they start.</p>
         <p>Online stock and shelf stock usually agree. When they don&apos;t, the shelf wins. The shelf always wins.</p>
       </>
     ),

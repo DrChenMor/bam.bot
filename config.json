@@ -1,8 +1,8 @@
 {
   "stores": [
-    {"key": "dianella",        "name": "Dianella",        "id": "256", "address": "Alexander Drive, Dianella WA 6059",                    "url": "https://www.coles.com.au/find-stores/coles/wa/dianella-256"},
-    {"key": "mirrabooka",      "name": "Mirrabooka",      "id": "314", "address": "Yirrigan Dr & Farrier Rd, Mirrabooka WA 6061",         "url": "https://www.coles.com.au/find-stores/coles/wa/mirrabooka-314"},
-    {"key": "flinders-square", "name": "Flinders Square", "id": "347", "address": "Flinders St & Wiluna St, Yokine WA 6060",              "url": "https://www.coles.com.au/find-stores/coles/wa/flinders-square-347"},
+    {"key": "dianella",        "name": "Dianella", "every_run": true,        "id": "256", "address": "Alexander Drive, Dianella WA 6059",                    "url": "https://www.coles.com.au/find-stores/coles/wa/dianella-256"},
+    {"key": "mirrabooka",      "name": "Mirrabooka", "every_run": true,      "id": "314", "address": "Yirrigan Dr & Farrier Rd, Mirrabooka WA 6061",         "url": "https://www.coles.com.au/find-stores/coles/wa/mirrabooka-314"},
+    {"key": "flinders-square", "name": "Flinders Square", "every_run": true, "id": "347", "address": "Flinders St & Wiluna St, Yokine WA 6060",              "url": "https://www.coles.com.au/find-stores/coles/wa/flinders-square-347"},
     {"key": "galleria",        "name": "Galleria",        "id": "334", "address": "Collier Rd & Walter Rd, Morley WA 6062",               "url": "https://www.coles.com.au/find-stores/coles/wa/galleria-334"},
     {"key": "noranda-square",  "name": "Noranda Square",  "id": "344", "address": "Benara Rd & McGilvray Ave, Noranda WA 6062",           "url": "https://www.coles.com.au/find-stores/coles/wa/noranda-square-344"},
     {"key": "inglewood",       "name": "Inglewood",       "id": "383", "address": "83-91 Salisbury Street, Inglewood WA 6052",            "url": "https://www.coles.com.au/find-stores/coles/wa/inglewood-383"},
@@ -11,7 +11,9 @@
     {"key": "forest-lakes",    "name": "Forest Lakes",    "id": "306", "address": "Forest Lakes Dr & Murdoch Rd, Thornlie WA 6108",       "url": "https://www.coles.com.au/find-stores/coles/wa/forest-lakes-306"}
   ],
   "search_term": "osem",
-  "stores_per_run": 3,
+  "_stores_note": "every_run stores list Osem online and are checked every run; the rest are checked about once a day (one per run at most) in case they start listing it",
+  "daily_store_every_hours": 20,
+  "daily_stores_per_run": 1,
   "gap_seconds": [40, 90],
   "brand_filter": "osem",
   "watch_groups": [

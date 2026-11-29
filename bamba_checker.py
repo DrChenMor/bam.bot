@@ -9,6 +9,7 @@ whose stores/products changed.
 """
 
 import json
+from datetime import datetime
 import os
 import random
 import sys
@@ -16,7 +17,7 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-from bambot_stats import load_stats, save_stats, update_stats
+from bambot_stats import load_stats, norm_ts, save_stats, update_stats
 
 from bambot_core import (
     Mailer, checked_at, latest_by_store, classify, detect_changes, load_config, now_perth,
@@ -242,16 +243,40 @@ def check_store(store, config):
 # A few stores per run, like a person checking a couple of shops,
 # rotating so every store is visited several times a day.
 # ─────────────────────────────────────────────────────────────
-def pick_stores(config, history_runs):
-    per_run = int(config.get("stores_per_run", 3))
+def pick_stores(config, history_runs, now=None):
+    """Stores for this run.
+
+    every_run stores (the ones that list Osem online) are checked every run.
+    The others are checked about once a day, at most one per run, longest-waiting first,
+    so we notice if they start listing it without adding many visits.
+    """
+    now = now or now_perth()
+    every = [s for s in config["stores"] if s.get("every_run")]
+    others = [s for s in config["stores"] if not s.get("every_run")]
+    if not every:  # no split configured: fall back to plain rotation
+        every, others = [], list(config["stores"])
+
     last_visit = {}
     for run in history_runs:
-        for s in run:
-            k = s.get("key") or s.get("store", "").lower()
-            last_visit[k] = max(last_visit.get(k, ""), s.get("timestamp", ""))
-    # least recently visited first; random tie-break so new stores don't always go together
-    ordered = sorted(config["stores"], key=lambda s: (last_visit.get(s["key"], ""), random.random()))
-    return ordered[:per_run]
+        for st in run:
+            k = st.get("key") or str(st.get("store", "")).lower()
+            try:
+                t = datetime.fromisoformat(norm_ts(st["timestamp"]))
+            except (KeyError, ValueError, TypeError):
+                continue
+            if k not in last_visit or t > last_visit[k]:
+                last_visit[k] = t
+
+    hours = float(config.get("daily_store_every_hours", 20))
+    per_run = int(config.get("daily_stores_per_run", 1))
+
+    def waited(st):
+        t = last_visit.get(st["key"])
+        return float("inf") if t is None else (now - t).total_seconds() / 3600
+
+    due = [st for st in others if waited(st) >= hours]
+    due.sort(key=lambda st: (-waited(st), random.random()))
+    return every + due[:per_run]
 
 
 # ─────────────────────────────────────────────────────────────

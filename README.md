@@ -6,7 +6,7 @@ Tracks Bamba, Bissli and the rest of the Osem range at nine Perth Coles stores, 
 
 | Part | What it does | Where it runs |
 |---|---|---|
-| `bamba_checker.py` | Every 2 hours (7am to 9pm Perth), visits the 3 stores checked longest ago (40 to 90 seconds apart, stopping at once if Coles shows its bot check): opens the store's Coles page, sets it as the location, searches "osem" and reads every tile. Saves `history.json` + `catalog.json`, then emails instant subscribers. | GitHub Actions (`bamba-check.yml`) |
+| `bamba_checker.py` | Every 2 hours (7am to 9pm Perth), visits the 3 stores that list Osem online (Dianella, Mirrabooka, Flinders Square) plus at most one of the other 6 that is due its once-a-day look (40 to 90 seconds apart, stopping at once if Coles shows its bot check): opens the store's Coles page, sets it as the location, searches "osem" and reads every tile. Saves `history.json` + `catalog.json`, then emails instant subscribers. | GitHub Actions (`bamba-check.yml`) |
 | `daily_summary.py` | Afternoon roundup for daily subscribers, plus weekly subscribers on Sundays. | GitHub Actions (`daily-summary.yml`) |
 | `bambot_core.py` | Shared rules: product groups, preferences, change detection, email design. | |
 | `bambot_stats.py` | Long-term stats kept in `stats.json`. | |
@@ -15,7 +15,8 @@ Tracks Bamba, Bissli and the rest of the Osem range at nine Perth Coles stores, 
 | `web/` | The website (Next.js). Reads the JSON files from GitHub, handles sign-up and unsubscribe. | Vercel |
 | `app.py` | The old Streamlit site. Still works; retire it once the Vercel site is live. | Streamlit Cloud |
 
-Stores, search term and product groups live in `config.json`.
+Stores, search term and product groups live in `config.json`. Stores marked `"every_run": true` are the ones that
+list Osem online (checked on every run); the rest get a once-a-day look in case they start. To promote a store, add the flag.
 
 ## Email options
 
