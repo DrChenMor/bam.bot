@@ -150,6 +150,24 @@ export function BissliSection({ data }: { data: SiteData }) {
       </Reveal>
 
       <div className="no-scrollbar mt-12 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pt-1 pb-4 md:scroll-px-[max(1.25rem,calc((100vw_-_72rem)/2_+_1.25rem))] md:px-[max(1.25rem,calc((100vw_-_72rem)/2_+_1.25rem))]">
+        {shelf.length === 0 && (
+          <article className="relative flex w-[300px] shrink-0 snap-start flex-col justify-between rounded-[28px] bg-surface p-8 md:w-[380px]">
+            <InfoSheetButton sheet="grill" />
+            <div>
+              <p className="text-sm font-medium text-muted">Coming up</p>
+              <h3 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Bissli lands on the next check.</h3>
+              <p className="mt-3 text-muted">
+                The new BamBot reads every Bissli flavour at every store. Grill first, obviously. Stock shows here from its first run.
+              </p>
+            </div>
+            <WatchButton
+              watch="bissli-grill"
+              className="mt-8 self-start rounded-full bg-accent px-5 py-2 font-medium text-accent-ink transition-transform active:scale-[0.98]"
+            >
+              Grill alerts
+            </WatchButton>
+          </article>
+        )}
         {shelf.map((p, i) => {
           const grill = isBissliGrill(p.name);
           const hero = grill && i === 0;
