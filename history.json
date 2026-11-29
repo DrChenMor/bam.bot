@@ -3,47 +3,6 @@
   [
    {
     "store": "Dianella",
-    "timestamp": "2026-11-15T18:39:15.645870+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Snacks Hazelnut Filling | 60g",
-      "price": "$4.50",
-      "available": false
-     }
-    ]
-   },
-   {
-    "store": "Mirrabooka",
-    "timestamp": "2026-11-15T18:39:38.516755+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     }
-    ]
-   }
-  ],
-  [
-   {
-    "store": "Dianella",
     "timestamp": "2026-11-16T10:40:18.854330+08:00",
     "available": true,
     "products": [
@@ -1538,6 +1497,41 @@
     "ok": true,
     "available": false,
     "location": "0383",
+    "listed": false,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Galleria",
+    "key": "galleria",
+    "timestamp": "2026-11-30T05:13:20.959510+08:00",
+    "ok": true,
+    "available": false,
+    "location": "0334",
+    "listed": false,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Noranda Square",
+    "key": "noranda-square",
+    "timestamp": "2026-11-30T05:12:00.196351+08:00",
+    "ok": true,
+    "available": false,
+    "location": "0344",
+    "listed": false,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Balcatta",
+    "key": "balcatta",
+    "timestamp": "2026-11-30T05:10:07.474421+08:00",
+    "ok": true,
+    "available": false,
+    "location": "0378",
     "listed": false,
     "blocked": false,
     "products": []
