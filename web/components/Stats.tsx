@@ -142,7 +142,12 @@ export function Stats({ stats }: { stats: SiteStats }) {
               </div>
             ) : (
               <>
-                <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {w.since && (
+                  <p className="mt-6 text-sm text-muted">
+                    {label} counted since {date(w.since)}, from {nf.format(w.totalSeen)} checks where Coles actually sold it online.
+                  </p>
+                )}
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <Figure value={`${w.inPct}%`} caption={`of all checks found ${label} in stock somewhere we looked.`} />
                   <Figure value={nf.format(w.restocks)} caption="times it came back after selling out." />
                   {drought && w.longestOut ? (

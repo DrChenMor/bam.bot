@@ -19,6 +19,7 @@ from bambot_core import PERTH, classify, is_bissli_grill
 STATS_FILE = "stats.json"
 TRACKED = ["bamba-100", "bamba-25", "bissli-grill"]  # the ones that get time-of-day patterns
 LOG_LIMIT = 400
+MAX_GAP_HOURS = 48  # longer than this between real readings = a fresh start, not a streak
 
 
 def empty_stats():
@@ -58,6 +59,11 @@ def _store_key(s, config):
 
 def _ok(s):
     return s.get("ok", bool(s.get("products")))
+
+
+def has_price(p):
+    price = str(p.get("price") or "").strip().lower()
+    return bool(price) and price != "n/a" and "$" in price
 
 
 def norm_ts(ts):
@@ -108,17 +114,27 @@ def update_stats(stats, run, config):
             name = p["name"]
             if "osem" not in name.lower():
                 continue  # old "bamba" searches sometimes recorded peanut butter
+            if not has_price(p):
+                # No price shown = Coles isn't selling this listing online at this store
+                # (sold-out products still show their price). Don't count it as "sold out":
+                # for 17 months the 100g was recorded like this, which faked a 1.9% in-stock rate.
+                continue
             avail = bool(p["available"])
             ps = st["products"].setdefault(name, {
                 "group": classify(name), "seen": 0, "in": 0, "first": ts, "last": ts,
                 "state": None, "since": ts, "restocks": 0, "sellouts": 0,
                 "longest_out": None, "longest_in": None, "shortest_in": None,
             })
+            gap = _hours(ps["last"], ts) if ps["seen"] else 0
             ps["seen"] += 1
             ps["in"] += int(avail)
             ps["last"] = ts
 
-            if ps["state"] is not None and ps["state"] != avail:
+            if gap > MAX_GAP_HOURS:
+                # We didn't see this product for days (not sold online, or checks failed).
+                # Start the streak fresh instead of calling the whole gap a drought.
+                ps["state"], ps["since"] = avail, ts
+            elif ps["state"] is not None and ps["state"] != avail:
                 hours = round(_hours(ps["since"], ts), 1)
                 streak = {"hours": hours, "from": ps["since"], "to": ts}
                 if avail:  # a drought just ended

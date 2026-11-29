@@ -1,0 +1,41 @@
+name: Rebuild stats
+
+# Replays every saved version of history.json into stats.json.
+# Runs by itself when the stats rules change, or by hand: Actions > Rebuild stats.
+on:
+  push:
+    branches: [main]
+    paths: ['bambot_stats.py', 'backfill_stats.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bambot-history  # never at the same time as the checker's commit
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # needs the whole history of history.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install -r requirements.txt
+      - run: python backfill_stats.py
+      - name: Commit stats.json
+        run: |
+          git config --global user.name "GitHub Actions Bot"
+          git config --global user.email "actions@github.com"
+          git add stats.json
+          git commit -m "Rebuild stats.json" || { echo "No changes"; exit 0; }
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            sleep $((RANDOM % 10 + 5))
+          done
+          exit 1

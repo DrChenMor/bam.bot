@@ -223,6 +223,7 @@ export function perthTime(iso: string | null, withDay = false) {
 type RawStreak = { hours: number; from: string; to: string } | null;
 type RawStatsProduct = {
   group: string;
+  first: string;
   seen: number;
   in: number;
   restocks: number;
@@ -251,6 +252,8 @@ export type WatchStats = {
   hour: { label: string; inPct: number | null; seen: number }[];
   prices: { price: string; from: string }[];
   totalSeen: number;
+  /** first real reading of this product (checks with no price shown don't count) */
+  since: string | null;
   inPct: number | null;
   restocks: number;
   longestOut: { hours: number; from: string; to: string; store: string } | null;
@@ -286,6 +289,7 @@ export async function getStats(): Promise<SiteStats> {
     let restocks = 0;
     let longestOut: WatchStats["longestOut"] = null;
     let fastest: WatchStats["fastestSellout"] = null;
+    let since: string | null = null;
     const prices = new Map<string, string>(); // from -> price, merged across matching names
 
     const stores = config.stores.map((s) => {
@@ -298,6 +302,7 @@ export async function getStats(): Promise<SiteStats> {
         sIn += p.in;
         sSeen += p.seen;
         sRestocks += p.restocks;
+        if (p.first && (!since || p.first < since)) since = p.first;
         if (p.longest_out && (!longestOut || p.longest_out.hours > longestOut.hours)) longestOut = { ...p.longest_out, store: s.name };
         if (p.shortest_in && (!fastest || p.shortest_in.hours < fastest.hours)) fastest = { ...p.shortest_in, store: s.name };
       }
@@ -327,6 +332,7 @@ export async function getStats(): Promise<SiteStats> {
       }),
       prices: priceList,
       totalSeen,
+      since,
       inPct: pct(totalIn, totalSeen),
       restocks,
       longestOut,
