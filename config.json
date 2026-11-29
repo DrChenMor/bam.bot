@@ -1,9 +1,35 @@
 {
   "stores": [
-    {"name": "Dianella", "id": "256", "url": "https://www.coles.com.au/find-stores/coles/wa/dianella-256"},
-    {"name": "Mirrabooka", "id": "314", "url": "https://www.coles.com.au/find-stores/coles/wa/mirrabooka-314"}
+    {"key": "dianella",        "name": "Dianella", "every_run": true,        "id": "256", "address": "Alexander Drive, Dianella WA 6059",                    "url": "https://www.coles.com.au/find-stores/coles/wa/dianella-256"},
+    {"key": "mirrabooka",      "name": "Mirrabooka", "every_run": true,      "id": "314", "address": "Yirrigan Dr & Farrier Rd, Mirrabooka WA 6061",         "url": "https://www.coles.com.au/find-stores/coles/wa/mirrabooka-314"},
+    {"key": "flinders-square", "name": "Flinders Square", "every_run": true, "id": "347", "address": "Flinders St & Wiluna St, Yokine WA 6060",              "url": "https://www.coles.com.au/find-stores/coles/wa/flinders-square-347"},
+    {"key": "galleria",        "name": "Galleria",        "id": "334", "address": "Collier Rd & Walter Rd, Morley WA 6062",               "url": "https://www.coles.com.au/find-stores/coles/wa/galleria-334"},
+    {"key": "noranda-square",  "name": "Noranda Square",  "id": "344", "address": "Benara Rd & McGilvray Ave, Noranda WA 6062",           "url": "https://www.coles.com.au/find-stores/coles/wa/noranda-square-344"},
+    {"key": "inglewood",       "name": "Inglewood",       "id": "383", "address": "83-91 Salisbury Street, Inglewood WA 6052",            "url": "https://www.coles.com.au/find-stores/coles/wa/inglewood-383"},
+    {"key": "balcatta",        "name": "Balcatta",        "id": "378", "address": "Wanneroo Rd & Amelia St, Balcatta WA 6021",            "url": "https://www.coles.com.au/find-stores/coles/wa/balcatta-378"},
+    {"key": "ocean-keys",      "name": "Ocean Keys",      "id": "375", "address": "Ocean Keys Bvd & Key Largo Drv, Clarkson WA 6030",     "url": "https://www.coles.com.au/find-stores/coles/wa/ocean-keys-375"},
+    {"key": "forest-lakes",    "name": "Forest Lakes",    "id": "306", "address": "Forest Lakes Dr & Murdoch Rd, Thornlie WA 6108",       "url": "https://www.coles.com.au/find-stores/coles/wa/forest-lakes-306"}
   ],
-  "check_interval_minutes": 90,
+  "search_term": "osem",
+  "_stores_note": "every_run stores list Osem online and are checked every run; the rest are checked about once a day (one per run at most) in case they start listing it",
+  "daily_store_every_hours": 20,
+  "daily_stores_per_run": 1,
+  "gap_seconds": [40, 90],
+  "brand_filter": "osem",
+  "watch_groups": [
+    {"key": "bamba-100",      "label": "Bamba 100g",           "hint": "The classic family bag"},
+    {"key": "bamba-25",       "label": "Bamba 25g",            "hint": "The lunchbox one"},
+    {"key": "bamba-flavours", "label": "More Bamba",           "hint": "Hazelnut filling, multipacks and friends"},
+    {"key": "bissli",         "label": "Bissli",               "hint": "BBQ, Pizza, Smokey, Falafel, family packs"},
+    {"key": "osem-pantry",    "label": "The rest of the Osem range", "hint": "Couscous, soup mix, crackers, croutons"}
+  ],
+  "special_watches": [
+    {"key": "bissli-grill",   "label": "Bissli Grill (BBQ)",   "hint": "The best Bissli ever made. Coles calls it BBQ."}
+  ],
+  "image_overrides": {
+    "Osem BBQ Flavour Bissli Snacks | 70g": "/products/bissli-grill.jpg"
+  },
+  "hide_images": {},
   "operating_hours": {
     "start": 7,
     "end": 23

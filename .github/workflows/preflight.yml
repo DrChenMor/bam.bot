@@ -1,0 +1,40 @@
+name: Preflight
+
+# Runs on pull requests from this repo (so it can use the secrets) and by hand:
+# Actions > Preflight > Run workflow.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  preflight:
+    # never for pull requests from forks: they must not see the secrets
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      FERNET_KEY: ${{ secrets.FERNET_KEY }}
+      SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_KEY_NEW: ${{ secrets.SUPABASE_KEY_NEW }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install -r requirements.txt
+      - run: python preflight.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: New Supabase key with the website's library
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          node scripts/check-supabase.mjs
