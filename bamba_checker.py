@@ -1,452 +1,380 @@
 #!/usr/bin/env python3
 """
-One‑shot Bamba Availability Checker.
-– Run once (scheduled by GitHub Actions cron).
-– Scrapes multiple Coles stores for Bamba.
-– Sends "funny" immediate email via SMTP.
-– Appends each run to history.json.
+One-shot BamBot checker (run by the GitHub Actions schedule).
+
+For each store in config.json: open the Coles store page, "Set location",
+go to the home page, search for the Osem range, and read every tile.
+Then: save history.json + catalog.json, and email instant subscribers
+whose stores/products changed.
 """
 
-import os, sys, time, random, json
-from datetime import datetime
-import pytz
+import json
+import os
+import random
+import sys
+import time
+
 from playwright.sync_api import sync_playwright
-from cryptography.fernet import Fernet
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 
-# Collection of Bamba facts for the enhanced subscription
-BAMBA_FACTS = [
-    "Bamba was first produced in Israel in 1964 by the Osem company.",
-    "Bamba is made from peanut butter-flavored puffed corn and contains 50% peanuts.",
-    "Studies suggest early exposure to peanut products like Bamba may help prevent peanut allergies in children.",
-    "Bamba is the best-selling snack in Israel, with 90% of Israeli families buying it regularly.",
-    "The Bamba Baby, the brand's mascot since 1992, is a diapered baby with red hair.",
-    "Bamba contains no preservatives, food coloring, or artificial flavors.",
-    "The original Bamba factory is located in Holon, Israel.",
-    "Over 1 million bags of Bamba are produced daily.",
-    "Sweet Bamba varieties include strawberry, halva, and nougat flavors.",
-    "In Israel, Bamba is often a baby's first solid food."
-]
+from bambot_stats import load_stats, save_stats, update_stats
 
-def get_random_bamba_fact():
-    """Return a random fact about Bamba."""
-    return random.choice(BAMBA_FACTS)
+from bambot_core import (
+    Mailer, checked_at, latest_by_store, classify, detect_changes, load_config, now_perth,
+    parse_group_pref, parse_size, parse_store_pref, render_email, store_ok,
+    subject_for, group_labels, wants,
+)
+
+DRY_RUN = os.getenv("DRY_RUN") == "1"  # check stores and save files, but email nobody
+
+HISTORY_FILE = "history.json"
+CATALOG_FILE = "catalog.json"
+KEEP_RUNS = 30
+
 
 # ─────────────────────────────────────────────────────────────
-# 0) TIMEZONE & OPERATING HOURS CHECK
+# SUBSCRIBERS (Supabase, with the old encrypted file as fallback)
 # ─────────────────────────────────────────────────────────────
-def get_awst_time():
-    """Get current time in Australian Western Standard Time (AWST)."""
-    utc_now = datetime.now(pytz.utc)
-    awst = pytz.timezone('Australia/Perth')  # Perth uses AWST
-    return utc_now.astimezone(awst)
+def load_subscribers(*modes):
+    """Subscribers whose mode is one of `modes`.
 
-def is_within_operating_hours(config):
-    """Check if current AWST time is within operating hours."""
-    awst_now = get_awst_time()
-    hour = awst_now.hour
-    print(f"Current AWST time: {awst_now.strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"Operating hours: {config['operating_hours']['start']}:00-{config['operating_hours']['end']}:00")
-    return config["operating_hours"]["start"] <= hour < config["operating_hours"]["end"]
-
-# ─────────────────────────────────────────────────────────────
-# 1) LOAD SUBSCRIBERS (SUPABASE VERSION)
-# ─────────────────────────────────────────────────────────────
-def load_subscribers():
-    """Load subscribers from Supabase or fall back to local file."""
+    Modes, from most to least email:
+      immediate + notify_on_change_only=False → every check
+      immediate                               → every change (restock or sell-out)
+      restock                                 → only when something comes back
+      daily                                   → one roundup a day
+      weekly                                  → one roundup on Sundays
+    """
     try:
-        # Try to load from Supabase first
         from supabase_client import get_subscribers
-        subs = get_subscribers(mode="immediate")
-        print(f"✅ Loaded {len(subs)} subscribers from Supabase")
+        subs = [s for s in get_subscribers() if (s.get("mode") or "immediate") in modes]
+        print(f"✅ Loaded {len(subs)} {'/'.join(modes)} subscribers from Supabase")
         return subs
     except Exception as e:
-        print(f"⚠️ Error loading from Supabase: {e}")
-        print("Falling back to local file...")
-        
-        # Fall back to local file if Supabase fails
-        FERNET_KEY = os.getenv("FERNET_KEY")
-        if not FERNET_KEY:
-            print("⚠️ FERNET_KEY not set; exiting.")
-            sys.exit(1)
-        fernet = Fernet(FERNET_KEY.encode())
-        
-        out = []
-        try:
-            data = json.load(open("subscribers.json"))
-        except FileNotFoundError:
-            return out
-        for u in data.get("users", []):
-            try:
-                email = fernet.decrypt(u["token"].encode()).decode()
-                out.append({ "email": email, "mode": u["mode"] })
-            except:
-                pass
-        print(f"✅ Loaded {len(out)} subscribers from local file")
+        print(f"⚠️ Supabase failed ({e}); trying subscribers.json")
+    key = os.getenv("FERNET_KEY")
+    if not key:
+        return []
+    from cryptography.fernet import Fernet
+    f = Fernet(key.encode())
+    out = []
+    try:
+        data = json.load(open("subscribers.json"))
+    except FileNotFoundError:
         return out
+    for u in data.get("users", []):
+        if u.get("mode") not in modes:
+            continue
+        try:
+            out.append({"email": f.decrypt(u["token"].encode()).decode(), "mode": u["mode"]})
+        except Exception:
+            pass
+    return out
+
 
 # ─────────────────────────────────────────────────────────────
-# 2) SMTP EMAIL HELPER
+# SCRAPING (same browser setup that has worked since 2025)
 # ─────────────────────────────────────────────────────────────
-SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-SMTP_PORT   = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER   = os.getenv("SMTP_USER")
-SMTP_PASS   = os.getenv("SMTP_PASS")
-FROM_EMAIL  = os.getenv("FROM_EMAIL", SMTP_USER)
+def human_delay(a=500, b=1500):
+    time.sleep(random.uniform(a / 1000, b / 1000))
 
-def send_email(to_email, subject, html_content):
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"]    = FROM_EMAIL
-    msg["To"]      = to_email
-    msg.attach(MIMEText(html_content, "html"))
-    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as s:
-        s.starttls()
-        s.login(SMTP_USER, SMTP_PASS)
-        s.sendmail(FROM_EMAIL, to_email, msg.as_string())
-    print(f"  ✉️ Email sent to {to_email}")
 
-# ─────────────────────────────────────────────────────────────
-# 3) YOUR STORES
-# ─────────────────────────────────────────────────────────────
-STORES = [
-    {"name":"Dianella",   "url":"https://www.coles.com.au/find-stores/coles/wa/dianella-256"},
-    {"name":"Mirrabooka", "url":"https://www.coles.com.au/find-stores/coles/wa/mirrabooka-314"},
-]
+def take_screenshot(page, store, step):
+    folder = "coles_screenshots"
+    os.makedirs(folder, exist_ok=True)
+    path = f"{folder}/{store}_{step}_{now_perth().strftime('%Y%m%d_%H%M%S')}.png"
+    try:
+        page.screenshot(path=path)
+        print("  📸", path)
+    except Exception:
+        pass
 
-# ─────────────────────────────────────────────────────────────
-# 4) SCRAPING HELPERS
-# ─────────────────────────────────────────────────────────────
-def human_delay(a=500,b=1500):
-    time.sleep(random.uniform(a/1000,b/1000))
 
-def take_screenshot(page,store,step):
-    folder="coles_screenshots"; os.makedirs(folder,exist_ok=True)
-    ts=get_awst_time().strftime("%Y%m%d_%H%M%S")
-    path=f"{folder}/{store}_{step}_{ts}.png"
-    page.screenshot(path=path); print("  📸",path)
+BLOCK_TEXT = "Pardon Our Interruption"  # Coles' bot-check page
 
-def check_store(store):
-    awst_now = get_awst_time()
-    print(f"\n🔄 Checking {store['name']} at {awst_now.strftime('%H:%M:%S AWST')}…")
+
+def blocked(page):
+    try:
+        return BLOCK_TEXT.lower() in page.title().lower() or page.locator(f"text={BLOCK_TEXT}").count() > 0
+    except Exception:
+        return False
+
+
+def same_store(cookie_value, store_id):
+    """Coles stores the id zero-padded ("0256"); config has "256"."""
+    try:
+        return int(str(cookie_value)) == int(str(store_id))
+    except (TypeError, ValueError):
+        return False
+
+
+def check_store(store, config):
+    stamp = now_perth()
+    print(f"\n🔄 {store['name']} at {stamp.strftime('%H:%M:%S AWST')}…")
     result = {
-        "store":     store["name"],
-        "timestamp": awst_now.isoformat(),
-        "available": False,
-        "products":  []
+        "store": store["name"],
+        "key": store["key"],
+        "timestamp": stamp.isoformat(),
+        "ok": False,
+        "available": False,   # any plain Bamba (100g/25g) in stock
+        "location": None,     # Coles store id after "Set location" (should equal store id)
+        "listed": True,       # False when the store simply doesn't sell the brand online
+        "blocked": False,     # Coles showed its bot check: the run stops here
+        "products": [],
     }
+    catalog = {}
+    brand = config.get("brand_filter", "osem").lower()
+
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True,slow_mo=100)
-        ctx=browser.new_context(
-            viewport={"width":1280,"height":920},
+        browser = p.chromium.launch(headless=True, slow_mo=100)
+        ctx = browser.new_context(
+            viewport={"width": 1280, "height": 920},
             locale="en-US",
             user_agent=(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
                 " AppleWebKit/537.36 (KHTML, like Gecko)"
                 " Chrome/120.0.0.0 Safari/537.36"
-            )
+            ),
         )
-        page=ctx.new_page()
+        page = ctx.new_page()
         page.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined})")
 
         try:
-            # 1) Open store & Set location
+            # 1) Store page → Set location
             page.goto(store["url"], timeout=60000)
-            take_screenshot(page, store["name"], "1_store")
-            page.wait_for_selector("text=Set location", timeout=10000)
-            human_delay(); page.click("text=Set location")
-            human_delay(); take_screenshot(page, store["name"], "2_loc")
+            human_delay(1200, 2500)
+            if blocked(page):
+                result["blocked"] = True
+                raise RuntimeError("Coles showed its bot check")
+            try:
+                page.wait_for_selector("text=Set location", timeout=15000)
+                human_delay()
+                page.click("text=Set location")
+            except Exception:
+                # Some stores (e.g. Galleria) have no "Set location" button on their page.
+                # Pick the store the way the button would: Coles' own store cookie.
+                print("  ↪︎ No 'Set location' button here; selecting the store directly")
+                ctx.add_cookies([{"name": "fulfillmentStoreId", "value": str(store["id"]).zfill(4),
+                                  "domain": ".coles.com.au", "path": "/"}])
+            human_delay(1000, 2500)
 
             # 2) Home & cookies
             page.goto("https://www.coles.com.au", timeout=60000)
-            try: page.click("button:has-text('Accept All Cookies')", timeout=5000)
-            except: pass
-            take_screenshot(page, store["name"], "3_home")
+            if blocked(page):
+                result["blocked"] = True
+                raise RuntimeError("Coles showed its bot check")
+            try:
+                page.click("button:has-text('Accept All Cookies')", timeout=5000)
+            except Exception:
+                pass
+            human_delay()
 
-            # 3) Search "bamba"
-            page.fill("input[placeholder*='Search']", "bamba")
-            human_delay(); page.click("div[role='option']")
-            page.wait_for_url("**/search/products**", timeout=15000)
-            human_delay(); take_screenshot(page, store["name"], "4_res")
+            # Which store does Coles think we're at? Coles keeps it in a cookie.
+            sid = next((c["value"] for c in ctx.cookies() if c["name"] == "fulfillmentStoreId"), None)
+            result["location"] = sid
+            if not same_store(sid, store["id"]):
+                print(f"  ⚠️ Coles store cookie is {sid!r}, expected {store['id']} (location didn't stick)")
 
-            # 4) Scrape each tile
-            page.wait_for_selector("[data-testid='product-tiles']", timeout=15000)
+            # 3) Search like a person: type, then Enter
+            # Clicking the header box opens a search popup with its own input,
+            # so type into whatever has focus (like a person would).
+            page.locator("input[placeholder*='Search']").first.click()
+            human_delay(500, 1200)
+            page.keyboard.type(config.get("search_term", "osem"), delay=random.randint(90, 180))
+            human_delay(600, 1200)
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/search/products**", timeout=20000)
+            if blocked(page):
+                result["blocked"] = True
+                raise RuntimeError("Coles showed its bot check")
+            page.wait_for_selector("[data-testid='product-tiles']", timeout=20000)
+            human_delay()
+            page.mouse.wheel(0, random.randint(500, 900))
+            human_delay(600, 1400)
+            take_screenshot(page, store["name"], "results")
+
+            # 4) Read every tile, keep only the brand we care about
             tiles = page.locator("section[data-testid='product-tile']").all()
-            if not tiles:
-                print("  ❓ No product tiles found!")
-            else:
-                for t in tiles:
-                    title_el = t.locator("h2.product__title, h3")
-                    title    = title_el.first.inner_text().strip() if title_el.count() else "Unknown"
-                    price_el = t.locator("span.price__value, span.price, [data-testid='product-pricing']")
-                    price    = price_el.first.inner_text().strip() if price_el.count() else "n/a"
-                    
-                    # --- THIS IS THE CORRECTED LINE ---
-                    # Instead of a data-testid, we look for the visible text, which is more robust.
-                    unavailable = t.locator("text=Currently unavailable").count() > 0
-                    
-                    available   = not unavailable
-                    mark        = "✅" if available else "❌"
-                    result["products"].append({"name":title,"price":price,"available":available})
-                    if available: result["available"] = True
-                    print(f"  {mark} {title} @ {price}")
+            for t in tiles:
+                title_el = t.locator("h2.product__title, h3")
+                title = title_el.first.inner_text().strip() if title_el.count() else ""
+                if brand not in title.lower():
+                    continue  # Coles pads results with lookalikes (that's how Bega ended up as "Bamba")
+                price_el = t.locator("span.price__value, span.price, [data-testid='product-pricing']")
+                price = price_el.first.inner_text().strip().split("\n")[0] if price_el.count() else "n/a"
+                available = t.locator("text=Currently unavailable").count() == 0
+                group = classify(title)
+                result["products"].append({
+                    "name": title, "price": price, "available": available,
+                    "group": group, "size": parse_size(title),
+                })
+                link = t.locator("a[href*='/product/']").first
+                img = t.locator("img").first
+                catalog[title] = {
+                    "group": group,
+                    "size": parse_size(title),
+                    "url": ("https://www.coles.com.au" + link.get_attribute("href")) if link.count() else None,
+                    "image": img.get_attribute("src") if img.count() else None,
+                }
+                print(f"  {'✅' if available else '❌'} {title} @ {price}  [{group}]")
+
+            right_store = same_store(result["location"], store["id"])
+            # Search worked (there are tiles) but none are the brand: the store just doesn't list it online.
+            result["listed"] = len(result["products"]) > 0
+            result["ok"] = right_store and len(tiles) > 0
+            result["available"] = any(p["available"] for p in result["products"] if p["group"] in ("bamba-100", "bamba-25"))
+            if not right_store:
+                take_screenshot(page, store["name"], "wrong-store")
+            elif not tiles:
+                print("  ❓ The search showed no products at all; treating this store as not checked.")
+                take_screenshot(page, store["name"], "empty")
+            elif not result["listed"]:
+                print(f"  ℹ️ {store['name']} doesn't list {brand} online right now.")
         except Exception as e:
-            print("  ⚠️ Error:",e)
+            print("  ⚠️ Error:", e)
             take_screenshot(page, store["name"], "error")
         finally:
             browser.close()
-            print(f"  🧹 Closed browser for {store['name']}")
-    return result
-    
-# ─────────────────────────────────────────────────────────────
-# 5) APPEND TO HISTORY
-# ─────────────────────────────────────────────────────────────
-def append_history(run_results):
-    hf = "history.json"
-    history = {"runs": []}
-    if os.path.exists(hf):
-        history = json.load(open(hf))
-    history["runs"].append(run_results)
-    history["runs"] = history["runs"][-30:]
-    with open(hf,"w") as f:
-        json.dump(history, f, indent=2)
+    return result, catalog
+
 
 # ─────────────────────────────────────────────────────────────
-# 6) CHANGE DETECTION
+# WHICH STORES THIS RUN
+# A few stores per run, like a person checking a couple of shops,
+# rotating so every store is visited several times a day.
 # ─────────────────────────────────────────────────────────────
-def detect_changes(current_results, history):
-    """Detect changes in product availability between current and previous check.
-    
-    Returns:
-        Dictionary of changes per store and product
-    """
-    changes = {}
-    
-    # If no history yet, consider everything as new
-    if not history["runs"]:
-        for store_data in current_results:
-            store_name = store_data["store"]
-            changes[store_name] = []
-            
-            for product in store_data["products"]:
-                changes[store_name].append({
-                    "product": product["name"],
-                    "change_type": "new" if product["available"] else "unavailable",
-                    "price": product["price"],
-                    "available": product["available"]
-                })
-        return changes
-    
-    # Get the most recent previous check
-    prev_check = history["runs"][-1]
-    
-    # Create a lookup for easier comparison
-    prev_status = {}
-    for store_data in prev_check:
-        store_name = store_data["store"]
-        prev_status[store_name] = {}
-        
-        for product in store_data["products"]:
-            prev_status[store_name][product["name"]] = {
-                "available": product["available"],
-                "price": product["price"]
-            }
-    
-    # Now compare current results with previous
-    for store_data in current_results:
-        store_name = store_data["store"]
-        changes[store_name] = []
-        
-        for product in store_data["products"]:
-            product_name = product["name"]
-            
-            # If product existed before
-            if store_name in prev_status and product_name in prev_status[store_name]:
-                # Check if availability changed
-                prev_available = prev_status[store_name][product_name]["available"]
-                curr_available = product["available"]
-                
-                if prev_available != curr_available:
-                    change_type = "now_available" if curr_available else "now_unavailable"
-                    changes[store_name].append({
-                        "product": product_name,
-                        "change_type": change_type,
-                        "price": product["price"],
-                        "available": curr_available
-                    })
-            else:
-                # New product
-                changes[store_name].append({
-                    "product": product_name,
-                    "change_type": "new" if product["available"] else "unavailable",
-                    "price": product["price"],
-                    "available": product["available"]
-                })
-    
-    return changes
+def pick_stores(config, history_runs):
+    per_run = int(config.get("stores_per_run", 3))
+    last_visit = {}
+    for run in history_runs:
+        for s in run:
+            k = s.get("key") or s.get("store", "").lower()
+            last_visit[k] = max(last_visit.get(k, ""), s.get("timestamp", ""))
+    # least recently visited first; random tie-break so new stores don't always go together
+    ordered = sorted(config["stores"], key=lambda s: (last_visit.get(s["key"], ""), random.random()))
+    return ordered[:per_run]
+
 
 # ─────────────────────────────────────────────────────────────
-# 7) CONSOLIDATED EMAIL NOTIFICATIONS
+# FILES
 # ─────────────────────────────────────────────────────────────
-def send_notifications(store_results, subscribers):
-    """Send notifications to subscribers based on their preferences."""
-    
-    # Load history to detect changes
-    history = {"runs": []}
-    if os.path.exists("history.json"):
-        history = json.load(open("history.json"))
-    
-    # Detect changes since last check
-    changes = detect_changes(store_results, history)
-    
-    # Build a consolidated notification for each subscriber
-    for subscriber in subscribers:
-        # Skip subscribers who want change notifications if nothing changed
-        if subscriber.get("notify_on_change_only", True):  # Default is now TRUE
-            has_relevant_changes = False
-            size_pref = subscriber.get("product_size_preference", "both")
-            
-            for store_name, store_changes in changes.items():
-                # Skip if not interested in this store
-                if subscriber.get("store_preference", "both") != "both" and subscriber.get("store_preference", "both") != store_name.lower():
-                    continue
-                    
-                # Check if any changes are relevant to this subscriber's size preference
-                for change in store_changes:
-                    product_name = change["product"]
-                    # Extract size from product name
-                    size = "Unknown"
-                    if "|" in product_name:
-                        size = product_name.split("|")[1].strip()
-                        
-                    # Check if this product matches the size preference
-                    if size_pref == "both" or (size_pref == "25g" and "25g" in size) or (size_pref == "100g" and "100g" in size):
-                        has_relevant_changes = True
-                        break
-                        
-                if has_relevant_changes:
-                    break
-            
-            if not has_relevant_changes:
-                continue
-        
-        # Create consolidated email content
-        subject = "🥜 Bamba Status Update"
-        
-        # Start building the email
-        body = "<h1>Bamba Status Update</h1>"
-        
-        # Add a Bamba fact if subscribed
-        if subscriber.get("include_facts", False):
-            fact = get_random_bamba_fact()
-            body += f"<div style='background-color: #f8f9fa; padding: 10px; margin: 10px 0; border-left: 4px solid #ffc107;'>"
-            body += f"<h3>🌟 Bamba Fact of the Day</h3>"
-            body += f"<p>{fact}</p>"
-            body += "</div>"
-        
-        any_available = False
-        
-        # Add store sections based on preferences
-        for store_data in store_results:
-            store_name = store_data["store"]
-            
-            # Skip if not interested in this store
-            if subscriber.get("store_preference", "both") != "both" and subscriber.get("store_preference", "both") != store_name.lower():
-                continue
-            
-            # Get timestamp in AWST
-            ts = store_data["timestamp"].split("T")[1][:8]
-            
-            body += f"<h2>{store_name} (Checked at {ts} AWST)</h2>"
-            
-            if not store_data["products"]:
-                body += "<p>No Bamba products found at this store.</p>"
-                continue
-            
-            body += "<ul>"
-            
-            for product in store_data["products"]:
-                # Extract size from product name
-                size = "Unknown"
-                if "|" in product["name"]:
-                    size = product["name"].split("|")[1].strip()
-                
-                product_name = product["name"].split("|")[0].strip() if "|" in product["name"] else product["name"]
-                
-                # Skip if not interested in this size
-                size_pref = subscriber.get("product_size_preference", "both")
-                if size_pref != "both":
-                    if size_pref == "25g" and "25g" not in size:
-                        continue
-                    if size_pref == "100g" and "100g" not in size:
-                        continue
-                
-                status = "✅ Available" if product["available"] else "❌ Currently Unavailable"
-                
-                # Highlight changes if notify_on_change_only is True
-                highlight = ""
-                for change in changes.get(store_name, []):
-                    if change["product"] == product["name"]:
-                        if change["change_type"] in ["now_available", "new"] and product["available"]:
-                            highlight = " - <strong style='color: green;'>JUST BECAME AVAILABLE!</strong>"
-                            any_available = True
-                        elif change["change_type"] == "now_unavailable":
-                            highlight = " - <strong style='color: red;'>JUST SOLD OUT!</strong>"
-                
-                body += f"<li><strong>{product_name}</strong> ({size}) - {status}{highlight}<br>Price: {product['price']}</li>"
-            
-            body += "</ul>"
-        
-        # Update subject line if anything is available
-        if any_available:
-            subject = "🎉 Bamba Alert: Now Available!"
-        
-        body += "<p>Happy snacking! 🤖</p>"
-        
-        # Add unsubscribe link
-        try:
-            from supabase_client import generate_unsubscribe_token
-            unsubscribe_token = generate_unsubscribe_token(subscriber["email"])
-            # Use the URL of your Streamlit app
-            app_url = "https://bambot.streamlit.app/"
-            body += f'<p style="color: #777; font-size: 0.8em; margin-top: 20px; border-top: 1px solid #ddd; padding-top: 10px;">Don\'t want these emails? <a href="{app_url}?token={unsubscribe_token}">Unsubscribe</a></p>'
-        except Exception as e:
-            print(f"Error generating unsubscribe link: {e}")
-        
-        # Send the email
-        send_email(subscriber["email"], subject, body)
-        print(f"  ✉️ Consolidated email sent to {subscriber['email']}")
-        
+def load_history():
+    if os.path.exists(HISTORY_FILE):
+        return json.load(open(HISTORY_FILE))
+    return {"runs": []}
+
+
+def save_history(history, run):
+    history["runs"].append(run)
+    history["runs"] = history["runs"][-KEEP_RUNS:]
+    with open(HISTORY_FILE, "w") as f:
+        json.dump(history, f, indent=1, ensure_ascii=False)
+
+
+def save_catalog(new_items):
+    cat = json.load(open(CATALOG_FILE)) if os.path.exists(CATALOG_FILE) else {}
+    for name, info in new_items.items():
+        old = cat.get(name, {})
+        cat[name] = {k: (v if v else old.get(k)) for k, v in info.items()}
+    with open(CATALOG_FILE, "w") as f:
+        json.dump(cat, f, indent=1, ensure_ascii=False, sort_keys=True)
+
+
 # ─────────────────────────────────────────────────────────────
-# 8) MAIN
+# INSTANT ALERTS
+# ─────────────────────────────────────────────────────────────
+def send_alerts(config, run, changes, subscribers):
+    labels = group_labels(config)
+    outgoing = []
+    for sub in subscribers:
+        stores = parse_store_pref(sub.get("store_preference"), config)
+        groups = parse_group_pref(sub.get("product_size_preference"))
+        mine = [c for c in changes if c["key"] in stores and wants(groups, c["product"])]
+        if sub.get("mode") == "restock":
+            mine = [c for c in mine if c["type"] == "back"]
+            if not mine:
+                continue
+        elif sub.get("notify_on_change_only", True) and not mine:
+            continue
+        shown = mine if sub.get("mode") == "restock" else changes
+        body = render_email(config, run, sub, shown, "instant", f"Checked {checked_at(run)} AWST")
+        outgoing.append((sub["email"], subject_for(mine, labels), body))
+
+    if not outgoing:
+        print("\n📭 Nothing relevant changed for anyone; no emails.")
+        return
+    if DRY_RUN:
+        print(f"\n🧪 DRY RUN: would send {len(outgoing)} email(s):")
+        for to, subject, _ in outgoing:
+            print(f"  ✉️ {subject} → {to[:2]}***@{to.split('@')[-1]}")
+        return
+    with Mailer() as m:
+        for to, subject, body in outgoing:
+            try:
+                m.send(to, subject, body)
+                print(f"  ✉️ {subject} → {to}")
+            except Exception as e:
+                print(f"  ⚠️ Email to {to} failed: {e}")
+
+
+# ─────────────────────────────────────────────────────────────
+# MAIN
 # ─────────────────────────────────────────────────────────────
 def main():
-    # Load config and check operating hours
-    config = json.load(open("config.json"))
-    
-    # Check if we're within operating hours
-    if not is_within_operating_hours(config):
-        print(f"⏰ Outside operating hours. Current AWST time: {get_awst_time().strftime('%H:%M')}. Exiting.")
-        sys.exit(0)  # Exit gracefully, not as an error
-    
-    # Load subscribers
-    subs = load_subscribers()
-    
-    # Check stores
-    allr = []
-    for store in STORES:
-        res = check_store(store)
-        allr.append(res)
-        time.sleep(random.uniform(2,5))  # Short delay for testing
-    
-    # Send consolidated notifications based on subscriber preferences
-    send_notifications(allr, subs)
-    
-    # Save results to history
-    append_history(allr)
+    config = load_config()
+    hour = now_perth().hour
+    oh = config["operating_hours"]
+    if not (oh["start"] <= hour < oh["end"]) and os.getenv("FORCE_RUN") != "1":
+        print(f"⏰ Outside operating hours ({now_perth():%H:%M} AWST). Exiting.")
+        sys.exit(0)
+
+    history = load_history()
+    only = [k.strip() for k in os.getenv("STORES", "").split(",") if k.strip()]
+    if only:
+        stores = [s for s in config["stores"] if s["key"] in only]
+    else:
+        stores = pick_stores(config, history["runs"])
+    random.shuffle(stores)  # never the same order twice
+    print(f"🛒 This run: {', '.join(s['name'] for s in stores)}")
+
+    gap = config.get("gap_seconds", [40, 90])
+    run, catalog = [], {}
+    for i, store in enumerate(stores):
+        res, cat = check_store(store, config)
+        run.append(res)
+        catalog.update(cat)
+        if res.get("blocked"):
+            # Coles asked "are you a bot?". Stop now; pushing on is how bots get banned.
+            print("🛑 Coles showed its bot check. Stopping this run; the next run tries again later.")
+            break
+        if i < len(stores) - 1:
+            time.sleep(random.uniform(*gap))
+
+    # keep the config order in the saved data so the site/emails are stable
+    order = {s["key"]: i for i, s in enumerate(config["stores"])}
+    run.sort(key=lambda s: order.get(s["key"], 99))
+
+    changes = detect_changes(run, history["runs"])
+    print(f"\n🔎 {len(changes)} change(s) vs the last good check of each store")
+
+    # save first, so an email hiccup can never lose the data
+    save_history(history, run)
+    save_catalog(catalog)
+    try:
+        save_stats(update_stats(load_stats(), run, config))
+    except Exception as e:  # stats are a nice-to-have; never let them stop alerts
+        print(f"⚠️ stats update failed: {e}")
+
+    ok = sum(store_ok(s) for s in run)
+    print(f"📦 {ok}/{len(run)} stores checked OK")
+    if ok == 0:
+        print("All stores failed; skipping emails.")
+        return
+
+    # Emails show every store's latest good check, not just the few visited this run.
+    view = latest_by_store(history["runs"], config)
+    send_alerts(config, view, changes, load_subscribers("immediate", "restock"))
     print("\n✅ Done.")
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     main()

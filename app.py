@@ -64,18 +64,10 @@ if "token" in query_params:
     try:
         from supabase_client import verify_unsubscribe_token, unsubscribe_email
         
-        token = query_params["token"][0]
-        # Show token information for debugging
-        st.write(f"Debug - Token received: {token[:10]}...")
-        
-        # Try to verify the token
+        token = query_params["token"]
+        if isinstance(token, list):
+            token = token[0]
         email = verify_unsubscribe_token(token)
-        
-        # Show result of verification
-        if email is None:
-            st.write("Debug - Token verification failed")
-        else:
-            st.write(f"Debug - Token verified for: {email}")
         
         st.title("Unsubscribe from Bamba Tracker")
         
@@ -236,33 +228,38 @@ st.markdown("---")
 st.subheader("Subscribe for Bamba Alerts")
     
     # Basic subscription mode
-mode = st.radio(
-    "Notification frequency / תדירות ההתראות:",
-    ["Immediate updates / התראות מיידיות", "Daily summary / סיכום יומי"]
-)
+_FREQ = {
+    "Every change (back in stock or sold out) / כל שינוי": ("immediate", True),
+    "Restocks only, good news only / רק כשחוזר למלאי": ("restock", True),
+    "Daily roundup at 3pm / סיכום יומי": ("daily", True),
+    "Weekly roundup on Sunday / סיכום שבועי": ("weekly", True),
+    "Every single check, up to 8 a day / אין לי חיים חוץ מבמבה": ("immediate", False),
+}
+mode = st.radio("How much email? / כמה מיילים?", list(_FREQ.keys()), index=0)
     
     # Advanced settings expander
 with st.expander("Advanced Subscription Options"):
     st.write("Customize your Bamba alerts:")
         
         # Store preference
-    store_preference = st.radio(
-        "Which store(s) would you like alerts for?",
-        options=["Both stores", "Dianella only / לא יוצא/ת מהגטו", "Mirrabooka only / יש עוד עולם מחוץ לגטו?!"],
-        index=0
+    _cfg = json.load(open("config.json"))
+    _store_names = [x["name"] for x in _cfg["stores"]]
+    store_choice = st.multiselect(
+        "Which stores? / באיזה סניפים?",
+        options=_store_names,
+        default=["Dianella", "Mirrabooka"],
     )
-        
-        # Size preference
-    size_preference = st.radio(
-        "Which Bamba size(s) would you like alerts for? / במילים אחרות, הגודל כן קובע",
-        options=["Both sizes", "25g only", "100g only"],
-        index=0
+    _groups = _cfg["watch_groups"]
+    group_choice = st.multiselect(
+        "What should we watch? / הגודל כן קובע",
+        options=[g["label"] for g in _groups],
+        default=["Bamba 100g", "Bamba 25g"],
     )
         
         # Notification preferences - CHANGED THIS LINE
     cols = st.columns(2)
     with cols[0]:
-        notify_every_check = st.checkbox("Send me updates on every check (even when nothing changes) / אין לי חיים חוץ מבמבה! בקיצור, את אמא שלי הייתי מוכר בשביל מנת בוטנים", value=False)
+        st.caption("You can change this any time by signing up again with the same email.")
     with cols[1]:
         include_facts = st.checkbox("Include Bamba facts with notifications / אני רוצה עובדות על במבה שיהיה לי מה לקרוא בשירותים", value=False)
     
@@ -276,10 +273,10 @@ if st.button("Subscribe", use_container_width=True):
         try:
             # Convert UI selections to database format
             preferences = {
-                "mode": "immediate" if mode.startswith("Immediate") else "daily",
-                "store_preference": "both" if store_preference == "Both stores" else store_preference.replace(" only", "").lower(),
-                "product_size_preference": "both" if size_preference == "Both sizes" else size_preference.replace(" only", "").lower(),
-                "notify_on_change_only": not notify_every_check,
+                "mode": _FREQ[mode][0],
+                "store_preference": ",".join(x["key"] for x in _cfg["stores"] if x["name"] in store_choice) or "all",
+                "product_size_preference": ",".join(g["key"] for g in _groups if g["label"] in group_choice) or "bamba-100,bamba-25",
+                "notify_on_change_only": _FREQ[mode][1],
                 "include_facts": include_facts
             }
                 
@@ -379,42 +376,21 @@ try:
     ts = format_awst_time(ts_raw)
     st.write(f"### Last checked at {ts}")
     
-    # Create columns for stores
-    columns = st.columns(len(latest))
-    
-    for i, store_data in enumerate(latest):
-        with columns[i]:
-            # Store header with availability indicator
-            store_avail = "✅" if store_data["available"] else "❌"
-            st.write(f"### {store_avail} {store_data['store']}")
-            
-            if not store_data["products"]:
-                st.write("No products found at this store")
-                continue
-                
-            # Display each product as a card
-            for product in store_data["products"]:
-                # Extract size from product name if available (e.g., "25g" from "Osem Bamba Peanut Snack KB | 25g")
-                size = "Unknown size"
-                if "|" in product["name"]:
-                    size_part = product["name"].split("|")[1].strip()
-                    size = size_part
-                
-                # Split product name for cleaner display
-                product_name = product["name"].split("|")[0].strip() if "|" in product["name"] else product["name"]
-                
-                # Style based on availability
-                availability_class = "" if product["available"] else "product-unavailable"
-                mark = "✅" if product["available"] else "❌"
-                
-                st.markdown(f"""
-                <div class="product-card {availability_class}">
-                    <div><strong>{mark} {product_name}</strong></div>
-                    <div><b>Size:</b> {size}</div>
-                    <div><b>Price:</b> {product["price"]}</div>
-                    <div><b>Status:</b> {"Available now" if product["available"] else "Currently unavailable"}</div>
-                </div>
-                """, unsafe_allow_html=True)
+    # One table per product group (Bamba first), stores across the top
+    import pandas as pd
+    from bambot_core import classify, short_name, GROUP_ORDER
+    _cfg2 = json.load(open("config.json"))
+    _labels = {g["key"]: g["label"] for g in _cfg2["watch_groups"]}
+    for g in GROUP_ORDER:
+        rows = {}
+        for store_data in latest:
+            for product in store_data.get("products", []):
+                if product.get("group", classify(product["name"])) != g:
+                    continue
+                rows.setdefault(short_name(product["name"]), {})[store_data["store"]] = "✅" if product["available"] else "❌"
+        if rows:
+            st.write(f"#### {_labels.get(g, g)}")
+            st.dataframe(pd.DataFrame(rows).T.fillna("—"), use_container_width=True)
 except Exception as e:
     st.info("No checks have run yet or error loading data.")
     st.error(f"Debug info: {str(e)}")
@@ -584,7 +560,7 @@ with st.expander("Unsubscribe from Notifications"):
             if use_supabase:
                 try:
                     if unsubscribe_email(unsub_email):
-                        st.success("YYou have been unsubscribed. You will no longer receive Bamba notifications. תמות! בייייי")
+                        st.success("You have been unsubscribed. You will no longer receive Bamba notifications. תמות! בייייי")
                     else:
                         st.warning("Email not found in our subscriber list or already unsubscribed.")
                 except Exception as e:
