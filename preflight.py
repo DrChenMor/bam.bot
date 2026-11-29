@@ -7,7 +7,7 @@ Prints no email addresses and sends no email.
 2. SMTP login works (Gmail app password still valid).
 3. Supabase is reachable; counts subscribers per mode (numbers only).
 4. The subscribers table accepts the NEW option values (inserts a dummy row, then deletes it).
-5. SITE_URL is set (for the new site's unsubscribe links and photos).
+5. SITE_URL is set (for the new site's unsubscribe links and photos). Only a reminder before launch.
 """
 
 import collections
@@ -73,7 +73,8 @@ def supabase_new_values():
 def site_url():
     url = os.getenv("SITE_URL", "")
     if not url:
-        raise RuntimeError("not set yet. Add it under Settings > Secrets and variables > Actions > Variables once the Vercel site is live")
+        # expected before launch: emails keep using the Streamlit unsubscribe page until it's set
+        return "⚠️ not set yet (fine before launch). Add it under Settings > Secrets and variables > Actions > Variables once the Vercel site is live"
     return url
 
 
