@@ -20,6 +20,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_KEY_NEW: ${{ secrets.SUPABASE_KEY_NEW }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,3 +28,13 @@ jobs:
           python-version: '3.10'
       - run: pip install -r requirements.txt
       - run: python preflight.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: New Supabase key with the website's library
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          node scripts/check-supabase.mjs

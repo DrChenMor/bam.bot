@@ -70,6 +70,24 @@ def supabase_new_values():
     return "accepts restock/weekly modes and comma-list preferences (test row removed)"
 
 
+def new_key_python():
+    """The new-style Supabase secret key (sb_secret_...) with the bot's Python library."""
+    key = os.getenv("SUPABASE_KEY_NEW", "")
+    if not key:
+        return "⚠️ skipped (add a SUPABASE_KEY_NEW secret to test the new key)"
+    from supabase import create_client
+    db = create_client(os.environ["SUPABASE_URL"], key)
+    n = len(db.table("subscribers").select("email").execute().data)
+    email = "bambot-preflight-newkey@example.invalid"
+    try:
+        db.table("subscribers").insert({"email": email, "mode": "restock", "notify_on_change_only": True,
+                                        "store_preference": "dianella", "product_size_preference": "bamba-100",
+                                        "include_facts": False}).execute()
+    finally:
+        db.table("subscribers").delete().eq("email", email).execute()
+    return f"works with the bot's library: read {n} subscribers, wrote and removed a test row"
+
+
 def site_url():
     url = os.getenv("SITE_URL", "")
     if not url:
@@ -83,4 +101,5 @@ check("SMTP login", smtp)
 check("Supabase subscribers", supabase_counts)
 check("Supabase accepts new options", supabase_new_values)
 check("SITE_URL", site_url)
+check("New Supabase key (Python)", new_key_python)
 sys.exit(0 if ok else 1)
