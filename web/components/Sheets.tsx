@@ -38,7 +38,7 @@ const SHEETS: Record<string, { title: string; body: ReactNode }> = {
     title: "How we know.",
     body: (
       <>
-        <p>The three stores that sell Osem online get checked every two hours, 7am to 9pm. The other six get a look once a day, in case they start.</p>
+        <p>Dianella, Mirrabooka, Flinders Square and Forest Lakes get checked three times a day: morning, around noon and evening. The other five get a look once a day.</p>
         <p>Online stock and shelf stock usually agree. When they don&apos;t, the shelf wins. The shelf always wins.</p>
       </>
     ),
