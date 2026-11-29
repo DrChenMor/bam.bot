@@ -115,7 +115,8 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
       if (!res.ok) return fallback;
       return (await res.json()) as T;
     }
-    return JSON.parse(await readFile(path.join(process.cwd(), "..", file), "utf8")) as T;
+    // local development only (production reads from GitHub above)
+    return JSON.parse(await readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), "..", file), "utf8")) as T;
   } catch {
     return fallback;
   }

@@ -211,3 +211,11 @@ def test_emails_use_each_stores_latest_good_check():
     view = {s["key"]: s for s in bc.latest_by_store([old, new], CFG)}
     assert view["dianella"]["products"][0]["available"] is False  # newest
     assert view["galleria"]["products"][0]["available"] is False  # failed today, so yesterday's good check
+
+
+def test_site_url_accepts_bare_domain(monkeypatch):
+    for raw, want in [("bambot-sage.vercel.app", "https://bambot-sage.vercel.app"),
+                      ("https://bambot-sage.vercel.app/", "https://bambot-sage.vercel.app"),
+                      ("", "")]:
+        monkeypatch.setenv("SITE_URL", raw)
+        assert bc.site_url() == want

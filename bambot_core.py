@@ -240,8 +240,16 @@ class Mailer:
         self.conn.sendmail(self.sender, to, msg.as_string())
 
 
+def site_url():
+    """SITE_URL with or without "https://"; empty string if not set."""
+    raw = (os.getenv("SITE_URL") or "").strip().rstrip("/")
+    if raw and not raw.lower().startswith(("http://", "https://")):
+        raw = "https://" + raw
+    return raw
+
+
 def unsubscribe_url(email):
-    site = (os.getenv("SITE_URL") or "https://bambot.streamlit.app").rstrip("/")
+    site = site_url() or "https://bambot.streamlit.app"
     # Streamlit reads ?token= on its home page; the new site has /unsubscribe
     path = "/?token=" if "streamlit" in site else "/unsubscribe?token="
     try:
@@ -290,7 +298,7 @@ def image_for(catalog, name):
             _IMAGE_RULES = ({}, set())
     overrides, hidden = _IMAGE_RULES
     if name in overrides:
-        site = (os.getenv("SITE_URL") or "").rstrip("/")
+        site = site_url()
         # only the new website hosts our own photos; without it, show no photo rather than a wrong one
         return f"{site}{overrides[name]}" if site and "streamlit" not in site else None
     if name in hidden:

@@ -9,9 +9,7 @@ export function supabase() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-export function siteUrl() {
-  return (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
+export { siteUrl } from "./site-url";
 
 export async function sendMail(to: string, subject: string, html: string) {
   const user = process.env.SMTP_USER;
