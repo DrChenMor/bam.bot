@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Chrome";
 import { UnsubscribeForm } from "./UnsubscribeForm";
 
-export const metadata: Metadata = { title: "Unsubscribe. BamBot WA" };
+export const metadata: Metadata = { title: "Unsubscribe", robots: { index: false, follow: false } };
 
 export default function UnsubscribePage() {
   return (
