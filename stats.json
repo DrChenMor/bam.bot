@@ -875,9 +875,21 @@
    "store": "flinders-square",
    "t": "2026-12-01T20:06:28.849458+08:00",
    "type": "gone"
+  },
+  {
+   "product": "Osem Bamba Peanut Snack | 100g",
+   "store": "dianella",
+   "t": "2026-12-02T16:12:03.092330+08:00",
+   "type": "gone"
+  },
+  {
+   "product": "Osem Family Pack Bissli Pizza | 420g",
+   "store": "dianella",
+   "t": "2026-12-02T16:12:03.092330+08:00",
+   "type": "gone"
   }
  ],
- "last_run": "2026-12-01T20:09:27.101698+08:00",
+ "last_run": "2026-12-02T16:21:07.605733+08:00",
  "patterns": {
   "bamba-100": {
    "hour": [
@@ -947,7 +959,7 @@
     ],
     [
      4,
-     10
+     12
     ],
     [
      11,
@@ -989,7 +1001,7 @@
     ],
     [
      6,
-     32
+     34
     ],
     [
      27,
@@ -1076,8 +1088,8 @@
      813
     ],
     [
-     403,
-     792
+     404,
+     794
     ],
     [
      441,
@@ -1118,8 +1130,8 @@
      1567
     ],
     [
-     635,
-     1575
+     636,
+     1577
     ],
     [
      1000,
@@ -1206,8 +1218,8 @@
      0
     ],
     [
-     0,
-     0
+     2,
+     2
     ],
     [
      0,
@@ -1248,8 +1260,8 @@
      5
     ],
     [
-     0,
-     0
+     2,
+     2
     ],
     [
      0,
@@ -1390,27 +1402,27 @@
    }
   ]
  },
- "runs": 5662,
+ "runs": 5663,
  "since": "2025-04-18T04:28:18.514074+08:00",
  "stores": {
   "balcatta": {
-   "checks": 2,
+   "checks": 3,
    "first": "2026-11-30T05:10:07.474421+08:00",
    "products": {}
   },
   "dianella": {
-   "checks": 5593,
+   "checks": 5594,
    "first": "2025-04-18T04:28:18.514074+08:00",
    "products": {
     "Osem BBQ Flavour Bissli Snacks | 70g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1420,7 +1432,7 @@
      "first": "2025-04-18T04:28:18.514074+08:00",
      "group": "bamba-25",
      "in": 2128,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": {
       "from": "2025-11-27T07:25:36.062396+08:00",
       "hours": 1032.0,
@@ -1432,7 +1444,7 @@
       "to": "2025-08-07T07:28:50.899822+08:00"
      },
      "restocks": 42,
-     "seen": 5589,
+     "seen": 5590,
      "sellouts": 42,
      "shortest_in": {
       "from": "2025-08-28T13:25:35.178089+08:00",
@@ -1446,11 +1458,11 @@
      "first": "2026-10-08T10:39:45.289982+08:00",
      "group": "bamba-100",
      "in": 62,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": {
-      "from": "2026-11-12T09:27:02.824842+08:00",
-      "hours": 146.7,
-      "to": "2026-11-18T12:07:43.689145+08:00"
+      "from": "2026-11-21T09:20:50.162896+08:00",
+      "hours": 270.9,
+      "to": "2026-12-02T16:12:03.092330+08:00"
      },
      "longest_out": {
       "from": "2026-10-20T08:14:46.552535+08:00",
@@ -1458,21 +1470,21 @@
       "to": "2026-10-29T08:45:26.883101+08:00"
      },
      "restocks": 5,
-     "seen": 139,
-     "sellouts": 4,
+     "seen": 140,
+     "sellouts": 5,
      "shortest_in": {
       "from": "2026-10-29T08:45:26.883101+08:00",
       "hours": 46.9,
       "to": "2026-10-31T07:36:46.438611+08:00"
      },
-     "since": "2026-11-21T09:20:50.162896+08:00",
-     "state": true
+     "since": "2026-12-02T16:12:03.092330+08:00",
+     "state": false
     },
     "Osem Bamba Snacks Hazelnut Filling | 60g": {
      "first": "2026-10-05T14:49:27.363007+08:00",
      "group": "bamba-flavours",
-     "in": 75,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 76,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": {
       "from": "2026-11-05T07:31:35.549743+08:00",
       "hours": 243.0,
@@ -1484,7 +1496,7 @@
       "to": "2026-10-22T07:58:20.528393+08:00"
      },
      "restocks": 4,
-     "seen": 139,
+     "seen": 140,
      "sellouts": 3,
      "shortest_in": {
       "from": "2026-10-29T14:55:56.510683+08:00",
@@ -1497,12 +1509,12 @@
     "Osem Bissli Family Pack BBQ | 420g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1512,11 +1524,11 @@
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
      "in": 0,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1525,12 +1537,12 @@
     "Osem Chicken Soup & Seasoning Mix | 400g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1539,12 +1551,12 @@
     "Osem Couscous North African | 340g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1553,12 +1565,12 @@
     "Osem Crackers Cream | 250g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1567,12 +1579,12 @@
     "Osem Croutons Mini | 400g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1582,11 +1594,11 @@
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
      "in": 0,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1596,25 +1608,33 @@
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
      "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
-     "longest_in": null,
+     "last": "2026-12-02T16:12:03.092330+08:00",
+     "longest_in": {
+      "from": "2026-11-30T04:55:48.393545+08:00",
+      "hours": 59.3,
+      "to": "2026-12-02T16:12:03.092330+08:00"
+     },
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
-     "sellouts": 0,
-     "shortest_in": null,
-     "since": "2026-11-30T04:55:48.393545+08:00",
-     "state": true
+     "seen": 6,
+     "sellouts": 1,
+     "shortest_in": {
+      "from": "2026-11-30T04:55:48.393545+08:00",
+      "hours": 59.3,
+      "to": "2026-12-02T16:12:03.092330+08:00"
+     },
+     "since": "2026-12-02T16:12:03.092330+08:00",
+     "state": false
     },
     "Osem Golden Crackers | 150g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1623,12 +1643,12 @@
     "Osem Homestyle Matzah Ball Mix | 142g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1637,12 +1657,12 @@
     "Osem Instant Pudding Vanilla | 80g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1652,7 +1672,7 @@
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
      "in": 3,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": {
       "from": "2026-11-30T04:55:48.393545+08:00",
       "hours": 26.5,
@@ -1660,7 +1680,7 @@
      },
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 1,
      "shortest_in": {
       "from": "2026-11-30T04:55:48.393545+08:00",
@@ -1673,12 +1693,12 @@
     "Osem Sesame Crackers | 250g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1687,12 +1707,12 @@
     "Osem Smokey Bissli Snacks | 70g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "bissli",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1701,12 +1721,12 @@
     "Osem Toasted Couscous | 250g": {
      "first": "2026-11-30T04:55:48.393545+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:02:41.758810+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:12:03.092330+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:55:48.393545+08:00",
@@ -1983,7 +2003,7 @@
    }
   },
   "forest-lakes": {
-   "checks": 5,
+   "checks": 6,
    "first": "2026-11-30T05:31:47.080386+08:00",
    "products": {}
   },
@@ -1998,18 +2018,18 @@
    "products": {}
   },
   "mirrabooka": {
-   "checks": 5601,
+   "checks": 5602,
    "first": "2025-04-18T04:33:31.637433+08:00",
    "products": {
     "Osem BBQ Flavour Bissli Snacks | 70g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "bissli",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2018,8 +2038,8 @@
     "Osem Bamba Peanut Snack KB | 25g": {
      "first": "2025-04-18T04:33:31.637433+08:00",
      "group": "bamba-25",
-     "in": 3550,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 3551,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": {
       "from": "2025-10-30T07:24:57.565878+08:00",
       "hours": 2568.2,
@@ -2031,7 +2051,7 @@
       "to": "2025-06-19T16:35:57.357423+08:00"
      },
      "restocks": 18,
-     "seen": 5592,
+     "seen": 5593,
      "sellouts": 18,
      "shortest_in": {
       "from": "2026-02-20T22:50:03.849716+08:00",
@@ -2045,7 +2065,7 @@
      "first": "2026-02-20T22:50:03.849716+08:00",
      "group": "bamba-100",
      "in": 72,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": {
       "from": "2026-10-29T08:45:44.033919+08:00",
       "hours": 433.9,
@@ -2057,7 +2077,7 @@
       "to": "2026-10-15T07:50:34.516423+08:00"
      },
      "restocks": 3,
-     "seen": 142,
+     "seen": 143,
      "sellouts": 3,
      "shortest_in": {
       "from": "2026-10-15T07:50:34.516423+08:00",
@@ -2070,12 +2090,12 @@
     "Osem Chicken Soup & Seasoning Mix | 400g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2084,12 +2104,12 @@
     "Osem Crackers Cream | 250g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2098,12 +2118,12 @@
     "Osem Croutons Mini | 400g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2112,12 +2132,12 @@
     "Osem Golden Crackers | 150g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2126,12 +2146,12 @@
     "Osem Sesame Crackers | 250g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2140,12 +2160,12 @@
     "Osem Toasted Couscous | 250g": {
      "first": "2026-11-30T04:53:56.101850+08:00",
      "group": "osem-pantry",
-     "in": 5,
-     "last": "2026-12-01T20:01:24.192668+08:00",
+     "in": 6,
+     "last": "2026-12-02T16:14:09.333058+08:00",
      "longest_in": null,
      "longest_out": null,
      "restocks": 0,
-     "seen": 5,
+     "seen": 6,
      "sellouts": 0,
      "shortest_in": null,
      "since": "2026-11-30T04:53:56.101850+08:00",
@@ -2159,11 +2179,11 @@
    "products": {}
   },
   "ocean-keys": {
-   "checks": 1,
+   "checks": 2,
    "first": "2026-11-30T05:30:12.557263+08:00",
    "products": {}
   }
  },
- "updated": "2026-12-01T20:09:27.101698+08:00",
+ "updated": "2026-12-02T16:21:07.605733+08:00",
  "version": 1
 }
