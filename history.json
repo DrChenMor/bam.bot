@@ -3,47 +3,6 @@
   [
    {
     "store": "Dianella",
-    "timestamp": "2026-11-22T20:26:50.358183+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Snacks Hazelnut Filling | 60g",
-      "price": "$4.50",
-      "available": true
-     }
-    ]
-   },
-   {
-    "store": "Mirrabooka",
-    "timestamp": "2026-11-22T20:27:45.668976+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": false
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     }
-    ]
-   }
-  ],
-  [
-   {
-    "store": "Dianella",
     "timestamp": "2026-11-23T09:30:39.852143+08:00",
     "available": true,
     "products": [
@@ -5211,6 +5170,258 @@
     "store": "Forest Lakes",
     "key": "forest-lakes",
     "timestamp": "2026-12-06T21:11:19.330957+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0306",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Dianella",
+    "key": "dianella",
+    "timestamp": "2026-12-07T12:36:38.379417+08:00",
+    "ok": false,
+    "available": false,
+    "location": null,
+    "listed": true,
+    "blocked": true,
+    "products": []
+   },
+   {
+    "store": "Mirrabooka",
+    "key": "mirrabooka",
+    "timestamp": "2026-12-07T12:27:32.251472+08:00",
+    "ok": true,
+    "available": true,
+    "location": "0314",
+    "listed": true,
+    "blocked": false,
+    "products": [
+     {
+      "name": "Osem Chicken Soup & Seasoning Mix | 400g",
+      "price": "$11.65",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "400g"
+     },
+     {
+      "name": "Osem Croutons Mini | 400g",
+      "price": "$9.60",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "400g"
+     },
+     {
+      "name": "Osem Bamba Peanut Snack KB | 25g",
+      "price": "$2.00",
+      "available": true,
+      "group": "bamba-25",
+      "size": "25g"
+     },
+     {
+      "name": "Osem Toasted Couscous | 250g",
+      "price": "$3.20",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     },
+     {
+      "name": "Osem BBQ Flavour Bissli Snacks | 70g",
+      "price": "$2.00",
+      "available": true,
+      "group": "bissli",
+      "size": "70g"
+     },
+     {
+      "name": "Osem Crackers Cream | 250g",
+      "price": "$6.00",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     },
+     {
+      "name": "Osem Bamba Peanut Snack | 100g",
+      "price": "$4.00",
+      "available": true,
+      "group": "bamba-100",
+      "size": "100g"
+     },
+     {
+      "name": "Osem Golden Crackers | 150g",
+      "price": "$4.50",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "150g"
+     },
+     {
+      "name": "Osem Sesame Crackers | 250g",
+      "price": "$7.20",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     }
+    ]
+   },
+   {
+    "store": "Flinders Square",
+    "key": "flinders-square",
+    "timestamp": "2026-12-07T12:35:22.418286+08:00",
+    "ok": true,
+    "available": false,
+    "location": "0347",
+    "listed": true,
+    "blocked": false,
+    "products": [
+     {
+      "name": "Osem Chicken Soup & Seasoning Mix | 400g",
+      "price": "$11.65",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "400g"
+     },
+     {
+      "name": "Osem Croutons Mini | 400g",
+      "price": "$9.60",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "400g"
+     },
+     {
+      "name": "Osem Bamba Peanut Snack KB | 25g",
+      "price": "$2.00",
+      "available": false,
+      "group": "bamba-25",
+      "size": "25g"
+     },
+     {
+      "name": "Osem Bissli Family Pack BBQ | 420g",
+      "price": "$14.80",
+      "available": true,
+      "group": "bissli",
+      "size": "420g"
+     },
+     {
+      "name": "Osem Toasted Couscous | 250g",
+      "price": "$3.20",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     },
+     {
+      "name": "Osem Instant Pudding Vanilla | 80g",
+      "price": "$3.50",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "80g"
+     },
+     {
+      "name": "Osem Family Pack Bissli Pizza | 420g",
+      "price": "$15.20",
+      "available": true,
+      "group": "bissli",
+      "size": "420g"
+     },
+     {
+      "name": "Osem Smokey Bissli Snacks | 70g",
+      "price": "$2.00",
+      "available": true,
+      "group": "bissli",
+      "size": "70g"
+     },
+     {
+      "name": "Osem BBQ Flavour Bissli Snacks | 70g",
+      "price": "$2.00",
+      "available": true,
+      "group": "bissli",
+      "size": "70g"
+     },
+     {
+      "name": "Osem Couscous North African | 340g",
+      "price": "$5.65",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "340g"
+     },
+     {
+      "name": "Osem Crackers Cream | 250g",
+      "price": "$6.00",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     },
+     {
+      "name": "Osem Bamba Peanut Snack | 100g",
+      "price": "$4.00",
+      "available": false,
+      "group": "bamba-100",
+      "size": "100g"
+     },
+     {
+      "name": "Osem Golden Crackers | 150g",
+      "price": "$4.50",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "150g"
+     },
+     {
+      "name": "Osem Bamba Snacks Hazelnut Filling | 60g",
+      "price": "$4.50",
+      "available": true,
+      "group": "bamba-flavours",
+      "size": "60g"
+     },
+     {
+      "name": "Osem Pizza Flavour Bissli Snacks | 70g",
+      "price": "$1.50",
+      "available": true,
+      "group": "bissli",
+      "size": "70g"
+     },
+     {
+      "name": "Osem Falafel Flavour Bissli Snacks | 70g",
+      "price": "$1.90",
+      "available": false,
+      "group": "bissli",
+      "size": "70g"
+     },
+     {
+      "name": "Osem Sesame Crackers | 250g",
+      "price": "$7.20",
+      "available": true,
+      "group": "osem-pantry",
+      "size": "250g"
+     }
+    ]
+   },
+   {
+    "store": "Galleria",
+    "key": "galleria",
+    "timestamp": "2026-12-07T12:33:42.274315+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0334",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Noranda Square",
+    "key": "noranda-square",
+    "timestamp": "2026-12-07T12:29:39.646095+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0344",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Forest Lakes",
+    "key": "forest-lakes",
+    "timestamp": "2026-12-07T12:31:50.160062+08:00",
     "ok": false,
     "available": false,
     "location": "0306",
