@@ -3,47 +3,6 @@
   [
    {
     "store": "Dianella",
-    "timestamp": "2026-11-25T10:59:46.429358+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": false
-     },
-     {
-      "name": "Osem Bamba Snacks Hazelnut Filling | 60g",
-      "price": "$4.50",
-      "available": true
-     }
-    ]
-   },
-   {
-    "store": "Mirrabooka",
-    "timestamp": "2026-11-25T11:00:07.921942+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": false
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     }
-    ]
-   }
-  ],
-  [
-   {
-    "store": "Dianella",
     "timestamp": "2026-11-25T20:39:17.251405+08:00",
     "available": true,
     "products": [
@@ -6382,6 +6341,74 @@
     "store": "Forest Lakes",
     "key": "forest-lakes",
     "timestamp": "2026-12-08T16:32:58.573554+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0306",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Dianella",
+    "key": "dianella",
+    "timestamp": "2026-12-09T16:07:14.006646+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0256",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Mirrabooka",
+    "key": "mirrabooka",
+    "timestamp": "2026-12-09T16:02:02.760400+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0314",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Flinders Square",
+    "key": "flinders-square",
+    "timestamp": "2026-12-09T15:57:09.341387+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0347",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Balcatta",
+    "key": "balcatta",
+    "timestamp": "2026-12-09T16:09:58.070042+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0378",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Ocean Keys",
+    "key": "ocean-keys",
+    "timestamp": "2026-12-09T16:04:27.749213+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0375",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Forest Lakes",
+    "key": "forest-lakes",
+    "timestamp": "2026-12-09T15:59:54.983336+08:00",
     "ok": false,
     "available": false,
     "location": "0306",
