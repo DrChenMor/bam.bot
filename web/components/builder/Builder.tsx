@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowArcLeft, ArrowArcRight, ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, Camera, CaretLeft,
+  ArrowArcLeft, ArrowArcRight, ArrowFatLinesDown, Balloon, ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, Camera, CaretLeft,
   Broom, HandPointing, ImageSquare, LinkSimple, Scissors, ShareNetwork, Sparkle, SpeakerHigh, SpeakerSlash, Trash, WhatsappLogo, X,
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
-  NAMES, PLATE, ROD, addPiece, emptyBuild, fromPacked, isFail, isRod, moveTo, packForLink, place, remove, rodEnds,
+  NAMES, PLATE, ROD, addPiece, emptyBuild, fromPacked, gravity, isFail, isRod, moveTo, packForLink, place, remove, rodEnds,
   setSlide, slideRange, snap, spin, subtree, tilt, toCm, toPacked, unpackLink, vec,
   type Build, type Hit, type Item, type Kind, type Piece, type Q4, type Rod, type V3,
 } from "./model";
@@ -20,23 +20,36 @@ import { TEMPLATES, starterBuild } from "./templates";
 
 /* ── History (undo / redo) ─────────────────────────────────────────── */
 
-type Hist = { past: Build[]; now: Build; future: Build[]; key?: string };
-type Act = { type: "commit"; build: Build; key?: string } | { type: "undo" } | { type: "redo" } | { type: "load"; build: Build; keep: boolean };
+/* `fall`: gravity is on, so every change comes to rest on the plate before it's kept. */
+type Hist = { past: Build[]; now: Build; future: Build[]; key?: string; fall: boolean };
+type Act =
+  | { type: "commit"; build: Build; key?: string }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "load"; build: Build; keep: boolean }
+  | { type: "gravity"; on: boolean; apply: boolean };
 
 function histReducer(h: Hist, a: Act): Hist {
   switch (a.type) {
-    case "commit":
+    case "commit": {
+      const now = h.fall ? gravity(a.build) : a.build;
       // slider drags and repeated taps on the same button count as one step
-      if (a.key && a.key === h.key) return { ...h, now: a.build };
-      return { past: [...h.past.slice(-80), h.now], now: a.build, future: [], key: a.key };
+      if (a.key && a.key === h.key) return { ...h, now };
+      return { ...h, past: [...h.past.slice(-80), h.now], now, future: [], key: a.key };
+    }
     case "undo":
       if (!h.past.length) return h;
-      return { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] };
+      return { ...h, past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future], key: undefined };
     case "redo":
       if (!h.future.length) return h;
-      return { past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1) };
+      return { ...h, past: [...h.past, h.now], now: h.future[0], future: h.future.slice(1), key: undefined };
     case "load":
-      return { past: a.keep && h.now.pieces.length ? [...h.past, h.now] : [], now: a.build, future: [] };
+      return { ...h, past: a.keep && h.now.pieces.length ? [...h.past, h.now] : [], now: a.build, future: [], key: undefined };
+    case "gravity": {
+      if (!a.on || !a.apply || !h.now.pieces.length) return { ...h, fall: a.on };
+      // switching it on lets everything fall straight away (undo floats it back up)
+      return { ...h, fall: true, past: [...h.past.slice(-80), h.now], now: gravity(h.now), future: [], key: undefined };
+    }
   }
 }
 
@@ -52,6 +65,7 @@ type Carry =
   | { what: "piece"; id: string; ids: Set<string>; grab: V3; origin: Build; x: number; y: number; touch: boolean; live: boolean; preview: Build | null; timer: number }
   | { what: "new"; item: Item; x: number; y: number; live: boolean; preview: Piece | null; seed: number };
 const SAVE_KEY = "bambot-snack-build";
+const GRAVITY_KEY = "bambot-snack-gravity";
 /* Phones pick a piece up with a hold; mice just drag. (This page only renders in the browser.) */
 const MOVE_HINT =
   typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "Hold a piece to pick it up." : "Drag pieces to move them.";
@@ -120,7 +134,7 @@ const glass = "border border-[var(--line)] bg-[var(--glass)] shadow-[0_10px_40px
 /* ── The page ──────────────────────────────────────────────────────── */
 
 export default function Builder() {
-  const [hist, dispatch] = useReducer(histReducer, { past: [], now: emptyBuild(), future: [] });
+  const [hist, dispatch] = useReducer(histReducer, { past: [], now: emptyBuild(), future: [], fall: true });
   const build = hist.now;
   const [tool, setTool] = useState<Tool>({ mode: "add", item: { kind: "curly" } });
   const [selected, setSelected] = useState<string | null>(null);
@@ -171,6 +185,7 @@ export default function Builder() {
         if (!start && saved) localStorage.setItem(`${SAVE_KEY}-unreadable`, saved);
       }
       if (cancelled) return;
+      if (localStorage.getItem(GRAVITY_KEY) === "off") dispatch({ type: "gravity", on: false, apply: false });
       setReady(true);
       // a link like /build?idea=dog starts from one of the ready-made builds
       const idea = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get("idea"));
@@ -206,6 +221,18 @@ export default function Builder() {
   }, [build, ready]);
 
   useEffect(() => setMuted(muted), [muted]);
+
+  const gravityOn = hist.fall;
+  const toggleGravity = () => {
+    const on = !gravityOn;
+    dispatch({ type: "gravity", on, apply: true });
+    try {
+      localStorage.setItem(GRAVITY_KEY, on ? "on" : "off");
+    } catch {
+      /* fine, it just won't be remembered */
+    }
+    say(on ? "Gravity on. Things fall and tip over, like real snacks." : "Gravity off. Things stay right where you put them, even in mid-air.");
+  };
 
   const sel = useMemo(() => build.pieces.find((p) => p.id === selected) ?? null, [build, selected]);
 
@@ -446,14 +473,14 @@ export default function Builder() {
 
   /* Turning by degrees: the slider measures from where the piece was when you started
      turning it, so dragging back to 0° puts it back exactly. Any other change starts afresh. */
-  const [turn, setTurn] = useState<{ id: string; base: Build; after: Build; deg: number } | null>(null);
-  const turning = sel && turn && turn.id === sel.id && turn.after === build ? turn : null;
+  const [turn, setTurn] = useState<{ id: string; base: Build; deg: number } | null>(null);
+  const turning = sel && turn && turn.id === sel.id && hist.key === `tn${sel.id}` ? turn : null;
   const turnTo = (deg: number) => {
     if (!sel) return;
     const base = turning ? turning.base : build;
     const after = spin(base, sel.id, (deg * Math.PI) / 180);
     commit(after, `tn${sel.id}`);
-    setTurn({ id: sel.id, base, after, deg });
+    setTurn({ id: sel.id, base, deg });
   };
 
   const viewDir = (): V3 => {
@@ -719,6 +746,15 @@ export default function Builder() {
               className="flex w-full items-center gap-2 rounded-[14px] px-3 py-2.5 text-left text-[15px] hover:bg-[var(--surface-2)]"
             >
               {muted ? <SpeakerSlash size={18} /> : <SpeakerHigh size={18} />} Sound {muted ? "off" : "on"}
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={gravityOn}
+              onClick={toggleGravity}
+              className="flex w-full items-center gap-2 rounded-[14px] px-3 py-2.5 text-left text-[15px] hover:bg-[var(--surface-2)]"
+            >
+              {gravityOn ? <ArrowFatLinesDown size={18} /> : <Balloon size={18} />} Gravity {gravityOn ? "on" : "off"}
             </button>
           </motion.div>
         )}

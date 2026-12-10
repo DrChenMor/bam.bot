@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { bambaGeometry } from "./geometry";
 import {
-  PLATE, addPiece, arr, emptyBuild, isFail, place, quat, rodEnds, rodPoint, setSlide, settle, vec,
+  PLATE, addPiece, arr, emptyBuild, gravity, isFail, place, quat, rodEnds, rodPoint, setSlide, settle, vec,
   type Build, type Hit, type Item, type Kind, type V3,
 } from "./model";
 
@@ -66,18 +66,20 @@ class Kit {
     return this.add({ kind: "ring" }, { target: rod, point: arr(rodPoint(r, r.len - from)), normal: [0, 1, 0] });
   }
 
+  /** Centred on the plate, standing the way gravity would leave it. */
   done() {
-    return settle(this.b);
+    return gravity(settle(this.b));
   }
 }
 
 function dog() {
   const k = new Kit();
   const body = k.body();
-  for (const [off, side] of [[-0.62, 1], [-0.62, -1], [0.62, 1], [0.62, -1]] as const) {
-    k.into(body, off, [off < 0 ? 0.12 : -0.12, -1, side * 0.42], "curly", 1.7, 0.3);
+  // legs near the ends of the body and a fairly upright neck, so the head sits over the front legs and it stands
+  for (const [off, side] of [[-0.72, 1], [-0.72, -1], [0.7, 1], [0.7, -1]] as const) {
+    k.into(body, off, [off < 0 ? 0.3 : -0.3, -1, side * 0.42], "curly", 1.7, 0.3);
   }
-  const neck = k.into(body, -0.95, [1, 1.05, 0], "stick", 0.8, 0.22);
+  const neck = k.into(body, -0.95, [0.55, 1.1, 0], "stick", 0.8, 0.22);
   const head = k.topWith(neck);
   k.into(head, 0.55, [0.25, 1, 0], "curly", 0.6, 0.15);
   k.into(head, -0.55, [0.25, 1, 0], "curly", 0.6, 0.15);
@@ -91,10 +93,11 @@ function dog() {
 function giraffe() {
   const k = new Kit();
   const body = k.body();
-  for (const [off, side] of [[-0.62, 1], [-0.62, -1], [0.62, 1], [0.62, -1]] as const) {
-    k.into(body, off, [0, -1, side * 0.3], "curly", 2.2, 0.3);
+  // legs on the rounded ends splay out like a stool, and the neck stands nearly straight up, so it doesn't tip
+  for (const [off, side] of [[-0.85, 1], [-0.85, -1], [0.85, 1], [0.85, -1]] as const) {
+    k.into(body, off, [off < 0 ? 0.3 : -0.3, -1, side * 0.3], "curly", 2.2, 0.3);
   }
-  const neck = k.into(body, -0.9, [0.55, 1, 0], "curly", 2.2, 0.35);
+  const neck = k.into(body, -0.75, [0.15, 1, 0], "curly", 2.2, 0.35);
   const head = k.topWith(neck);
   k.into(head, 0.32, [0, 1, 0.1], "curly", 0.45, 0.12);
   k.into(head, -0.32, [0, 1, -0.1], "curly", 0.45, 0.12);

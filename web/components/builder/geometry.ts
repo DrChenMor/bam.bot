@@ -224,7 +224,7 @@ export function bambaGeometry(seed: number, round = false) {
     const waistAt = (r() - 0.5) * 0.8;
     const Rc = 1 / (0.02 + r() * 0.09);
     return sweep({
-      rows: round ? capped(-end, end, BAMBA_R * 1.3, 0.02, 22, 1.7) : capped(-end, end, BAMBA_R * 1.05, 0.02, 18, 2.2),
+      rows: round ? capped(-end, end, BAMBA_R * 1.3, 0.02, 22, 1.7) : capped(-end, end, BAMBA_R * 1.15, 0.02, 20, 1.95),
       radial: 96,
       tile: Math.PI * 2 * BAMBA_R,
       center: () => [0, 0],

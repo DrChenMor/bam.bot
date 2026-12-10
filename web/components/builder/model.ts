@@ -313,20 +313,10 @@ export function remove(b: Build, id: string): Build {
   return { ...b, pieces: b.pieces.filter((p) => !ids.has(p.id)) };
 }
 
-/** Lowest point of each piece, roughly, so things can rest on the plate. */
+/** Lowest point of the pieces' skin, so things can rest on the plate. */
 export function lowest(pieces: Piece[]) {
   let min = Infinity;
-  for (const p of pieces) {
-    const q = quat(p.q);
-    const ax = Y.clone().applyQuaternion(q);
-    if (p.kind === "bamba") min = Math.min(min, p.p[1] - Math.abs(ax.y) * (BAMBA_LEN / 2) - BAMBA_R);
-    else if (p.kind === "ring") min = Math.min(min, p.p[1] - Math.abs(ax.y) * (RING.h / 2) - Math.sqrt(Math.max(0, 1 - ax.y * ax.y)) * RING.outer);
-    else {
-      const { base, tip } = rodEnds(p);
-      const mid = base.clone().add(tip).multiplyScalar(0.5);
-      min = Math.min(min, base.y, tip.y, mid.y) - ROD[p.kind as Rod].r * 0.9;
-    }
-  }
+  for (const x of samples(pieces)) min = Math.min(min, x.at.y - x.r);
   return min;
 }
 
@@ -536,4 +526,161 @@ export async function unpackLink(str: string): Promise<Build | null> {
   } catch {
     return null;
   }
+}
+
+/* ── Gravity ──────────────────────────────────────────────────────────
+ * Each separate thing on the plate (a piece and everything stuck to it) drops until it
+ * touches the plate, then tips over until its weight sits above what it's standing on.
+ * Quasi-static: no bouncing or sliding, just where it would come to rest. The pieces glide
+ * there on screen, so it reads as a fall.
+ */
+
+// Bamba is mostly air; Bissli is denser and crunchier, so a Bissli weighs about as much as a Bamba
+const WEIGHT: Record<Kind, number> = { bamba: 0.35, twisty: 0.45, stick: 0.3, curly: 0.3, ring: 0.4 };
+
+/** Points along each piece's middle, with how far its skin reaches below them, and its share of the weight. */
+function samples(pieces: Piece[]) {
+  const out: { at: THREE.Vector3; r: number; w: number }[] = [];
+  for (const p of pieces) {
+    const q = quat(p.q);
+    const P = vec(p.p);
+    if (p.kind === "bamba") {
+      const ax = Y.clone().applyQuaternion(q);
+      for (let i = 0; i <= 6; i++) {
+        const t = (i / 6 - 0.5) * BAMBA_LEN;
+        out.push({ at: P.clone().addScaledVector(ax, t), r: BAMBA_R * 0.97, w: WEIGHT.bamba / 7 });
+      }
+    } else if (p.kind === "ring") {
+      const ax = Y.clone().applyQuaternion(q);
+      const u = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      const v = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const rim = u.clone().multiplyScalar(Math.cos(a) * RING.outer).addScaledVector(v, Math.sin(a) * RING.outer);
+        for (const h of [-RING.h / 2, RING.h / 2]) out.push({ at: P.clone().add(rim).addScaledVector(ax, h), r: 0.02, w: WEIGHT.ring / 24 });
+      }
+    } else {
+      // a Bissli is a tube: below any point on it, the skin reaches down by r, less when it stands upright
+      const n = Math.max(3, Math.ceil(p.len / 0.25));
+      const R = ROD[p.kind as Rod].r;
+      for (let i = 0; i <= n; i++) {
+        const t = (p.len * i) / n;
+        const dy = Y.clone().applyQuaternion(rodFrame(p, t)).y;
+        out.push({ at: rodPoint(p, t), r: R * Math.sqrt(Math.max(0, 1 - dy * dy)), w: WEIGHT[p.kind] / (n + 1) });
+      }
+    }
+  }
+  return out;
+}
+
+/** 2D convex hull (x, z) of the points touching the plate. */
+function hull(pts: THREE.Vector2[]) {
+  const s = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (s.length < 3) return s;
+  const cross = (o: THREE.Vector2, a: THREE.Vector2, b: THREE.Vector2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo: THREE.Vector2[] = [];
+  const hi: THREE.Vector2[] = [];
+  for (const p of s) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  for (const p of [...s].reverse()) {
+    while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop();
+    hi.push(p);
+  }
+  return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+}
+
+/** Nearest point to `c` on the hull, and whether `c` is inside it (with a little grip at the edges). */
+function support(h: THREE.Vector2[], c: THREE.Vector2) {
+  const grip = 0.02;
+  let best = h[0].clone();
+  let bestD = best.distanceTo(c);
+  for (let i = 0; i < h.length; i++) {
+    const a = h[i];
+    const b = h[(i + 1) % h.length];
+    const ab = b.clone().sub(a);
+    const t = ab.lengthSq() ? clamp(c.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1) : 0;
+    const q = a.clone().addScaledVector(ab, t);
+    const d = q.distanceTo(c);
+    if (d < bestD) {
+      best = q;
+      bestD = d;
+    }
+  }
+  let inside = false;
+  if (h.length >= 3) {
+    inside = true;
+    for (let i = 0; i < h.length; i++) {
+      const a = h[i];
+      const b = h[(i + 1) % h.length];
+      if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) inside = false;
+    }
+  }
+  return { at: best, stable: inside || bestD < grip };
+}
+
+/** Let one separate thing fall: drop it onto the plate, then tip it until it stands. */
+function fall(pieces: Piece[], ids: Set<string>): Piece[] {
+  const all = new Set(ids);
+  const mine = () => pieces.filter((p) => all.has(p.id));
+  const drop = () => {
+    const s = samples(mine());
+    const min = Math.min(...s.map((x) => x.at.y - x.r));
+    pieces = moveAll(pieces, all, new THREE.Matrix4().makeTranslation(0, -min, 0));
+  };
+  drop();
+  const step = (2.5 * Math.PI) / 180;
+  for (let i = 0; i < 160; i++) {
+    const s = samples(mine());
+    const c = new THREE.Vector3();
+    let w = 0;
+    for (const x of s) {
+      c.addScaledVector(x.at, x.w);
+      w += x.w;
+    }
+    c.divideScalar(w);
+    const touching = s.filter((x) => x.at.y - x.r < 0.03).map((x) => new THREE.Vector2(x.at.x, x.at.z));
+    const { at, stable } = support(hull(touching), new THREE.Vector2(c.x, c.z));
+    if (stable) break;
+    // tip over the edge nearest the weight: the pivot stays on the plate, the weight goes down and out
+    const out = new THREE.Vector3(c.x - at.x, 0, c.z - at.y).normalize();
+    const axis = new THREE.Vector3().crossVectors(Y, out).normalize();
+    const pivot = new THREE.Vector3(at.x, 0, at.y);
+    const turn = (a: number) =>
+      new THREE.Matrix4()
+        .makeTranslation(pivot.x, pivot.y, pivot.z)
+        .multiply(new THREE.Matrix4().makeRotationAxis(axis, a))
+        .multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+    const lowAfter = (a: number) => {
+      const m = turn(a);
+      return Math.min(...s.map((x) => x.at.clone().applyMatrix4(m).y - x.r));
+    };
+    // roll over the edge until the next point just touches the plate (never through it)
+    let a = step;
+    if (lowAfter(a) < -0.002) {
+      let lo = 0;
+      let hi = step;
+      for (let k = 0; k < 10; k++) {
+        const mid = (lo + hi) / 2;
+        if (lowAfter(mid) < -0.002) hi = mid;
+        else lo = mid;
+      }
+      a = lo;
+    }
+    if (a < 1e-4) break; // wedged: nowhere left to roll
+    pieces = moveAll(pieces, all, turn(a));
+    drop();
+  }
+  return pieces;
+}
+
+/** Everything on the plate comes to rest. Pieces not stuck to anything fall on their own. */
+export function gravity(b: Build): Build {
+  if (!b.pieces.length) return b;
+  let pieces = b.pieces;
+  for (const root of b.pieces.filter((p) => !p.parent || !find(b, p.parent))) {
+    pieces = fall(pieces, subtree(b, root.id));
+  }
+  return { ...b, pieces };
 }
