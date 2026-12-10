@@ -9,14 +9,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import {
-  NAMES, PLATE, ROD, addPiece, emptyBuild, fromPacked, gravity, isFail, isRod, moveTo, packForLink, place, remove, rodEnds,
+  NAMES, PLATE, ROD, addPiece, arr, emptyBuild, fromPacked, gravity, isFail, isRod, moveTo, packForLink, place, quat, remove, rodEnds,
   setSlide, slideRange, snap, spin, subtree, tilt, toCm, toPacked, unpackLink, vec,
   type Build, type Hit, type Item, type Kind, type Piece, type Q4, type Rod, type V3,
 } from "./model";
 import { renderThumbs, type Thumbs } from "./thumbs";
-import Scene, { type Burst, type SceneApi } from "./Scene";
+import Scene, { type Burst, type SceneApi, type TapAt } from "./Scene";
 import { crunch, nope, pop, setMuted, squish } from "./sound";
-import { TEMPLATES, starterBuild } from "./templates";
+import { TEMPLATES, starterBuild, surfaceOf } from "./templates";
 
 /* ── History (undo / redo) ─────────────────────────────────────────── */
 
@@ -62,9 +62,11 @@ const CRUMB: Record<Kind, string> = { bamba: "#dcab48", twisty: "#b08443", stick
 
 /* Something being carried: a piece already on the plate, or a new snack dragged out of the tray. */
 type Carry =
-  | { what: "piece"; id: string; ids: Set<string>; grab: V3; origin: Build; x: number; y: number; touch: boolean; live: boolean; preview: Build | null; timer: number }
-  | { what: "new"; item: Item; x: number; y: number; live: boolean; preview: Piece | null; seed: number };
+  | { what: "piece"; id: string; ids: Set<string>; grab: V3; hit: Hit; origin: Build; x: number; y: number; touch: boolean; live: boolean; moved: boolean; preview: Build | null; timer: number }
+  | { what: "new"; item: Item; x: number; y: number; touch: boolean; live: boolean; preview: Piece | null; seed: number };
 const SAVE_KEY = "bambot-snack-build";
+/** How long ago a performance.now() time was (only ever called from event handlers). */
+const msSince = (t: number) => performance.now() - t;
 const GRAVITY_KEY = "bambot-snack-gravity";
 /* Phones pick a piece up with a hold; mice just drag. (This page only renders in the browser.) */
 const MOVE_HINT =
@@ -244,11 +246,21 @@ export default function Builder() {
     latest.current = { build, tool, seed };
   }, [build, tool, seed]);
 
-  const onTap = useCallback(
-    (hit: Hit) => {
+  /* What a tap does. Fingers are bigger than the pieces, so a Bissli aimed near a Bamba goes into
+     that Bamba, and a Bamba aimed near a Bissli goes on its end, even if the tap just missed. */
+  const act = useCallback(
+    (tapped: Hit, at?: TapAt) => {
       const { build: b, tool: t, seed: sd } = latest.current;
-      // the click that ends a drag isn't a tap
-      if (performance.now() - quietTap.current < 350) return;
+      let hit = tapped;
+      const a = api.current;
+      if (t.mode === "add" && at && a) {
+        const k = b.pieces.find((p) => p.id === hit.target)?.kind;
+        if (isRod(t.item.kind) && k !== "bamba") {
+          hit = a.near(at.x, at.y, at.touch ? 64 : 30, ["bamba"]) ?? hit;
+        } else if (t.item.kind === "bamba" && !(k && isRod(k))) {
+          hit = a.near(at.x, at.y, at.touch ? 44 : 22, ["twisty", "stick", "curly"]) ?? hit;
+        }
+      }
       setHover(null);
       setMenu(false);
       setShareMenu(false);
@@ -280,11 +292,35 @@ export default function Builder() {
       dispatch({ type: "commit", build: addPiece(b, piece, t.item) });
       if (isRod(piece.kind) && piece.parent) squish();
       else pop();
-      setSelected(piece.id);
+      // on a phone the piece panel would cover the build and the next tap, so keep adding; Select opens it
+      setSelected(at?.touch ? null : piece.id);
       // a snapped bit is used up; go back to the full-size version of it
       if (t.item.spareId) setTool({ mode: "add", item: { kind: t.item.kind } });
     },
     [say],
+  );
+
+  const onTap = useCallback(
+    (hit: Hit, at?: TapAt) => {
+      // the click that ends a drag isn't a tap
+      if (performance.now() - quietTap.current < 350) return;
+      act(hit, at);
+    },
+    [act],
+  );
+
+  /* A tap on the empty background: if a finger was close enough to something to mean it, act on that. */
+  const onMiss = useCallback(
+    (at: TapAt) => {
+      if (msSince(quietTap.current) < 350) return;
+      const { tool: t, build: b } = latest.current;
+      const a = api.current;
+      if (t.mode !== "add" || !a) return;
+      const kinds: Kind[] = isRod(t.item.kind) ? ["bamba"] : t.item.kind === "bamba" ? ["twisty", "stick", "curly"] : [];
+      const hit = kinds.length ? a.near(at.x, at.y, at.touch ? (isRod(t.item.kind) ? 64 : 44) : 30, kinds) : null;
+      if (hit && b.pieces.length) act(hit, at);
+    },
+    [act],
   );
 
   const onHover = useCallback((hit: Hit | null) => {
@@ -335,8 +371,13 @@ export default function Builder() {
         setCarrying({ build: r, ids: c.ids });
       }
     } else {
-      const hit = a.pick(x, y) ?? level(0);
-      const p = hit ? place(latest.current.build, c.item, hit, c.seed) : null;
+      let hit = a.pick(x, y) ?? level(0);
+      // the same reach as a tap: a Bissli carried near a Bamba is shown going into it
+      const b = latest.current.build;
+      const k = hit && b.pieces.find((p) => p.id === hit!.target)?.kind;
+      if (isRod(c.item.kind) && k !== "bamba") hit = a.near(x, y, c.touch ? 64 : 30, ["bamba"]) ?? hit;
+      else if (c.item.kind === "bamba" && !(k && isRod(k))) hit = a.near(x, y, c.touch ? 44 : 22, ["twisty", "stick", "curly"]) ?? hit;
+      const p = hit ? place(b, c.item, hit, c.seed) : null;
       c.preview = p && !isFail(p) ? p : null;
       setCarrying({ ghost: c.preview });
     }
@@ -353,6 +394,11 @@ export default function Builder() {
       if (!c.live) return;
       quietTap.current = performance.now();
       if (!commitIt) return;
+      // a long press that never went anywhere was just a slow tap (kids hold on): do what a tap does
+      if (c.what === "piece" && !c.moved) {
+        act(c.hit, { x: c.x, y: c.y, touch: c.touch });
+        return;
+      }
       if (c.what === "piece") {
         if (!c.preview) return;
         dispatch({ type: "commit", build: c.preview });
@@ -364,12 +410,12 @@ export default function Builder() {
       if (!c.preview) return say("Drop it on a Bamba or on the plate.");
       dispatch({ type: "commit", build: addPiece(latest.current.build, c.preview, c.item) });
       setSeed((x) => (x + 389) % 1000);
-      setSelected(c.preview.id);
+      setSelected(c.touch ? null : c.preview.id);
       setTool({ mode: "add", item: { kind: c.item.kind } });
       if (isRod(c.preview.kind) && c.preview.parent) squish();
       else pop();
     },
-    [say],
+    [say, act],
   );
 
   useEffect(() => {
@@ -396,6 +442,10 @@ export default function Builder() {
         }
         lift(c);
       }
+      if (c.what === "piece" && !c.moved) {
+        if (Math.hypot(dx, dy) < 12) return;
+        c.moved = true;
+      }
       follow(e.clientX, e.clientY);
     };
     const up = () => drop(true);
@@ -420,6 +470,8 @@ export default function Builder() {
         id: hit.target,
         ids: subtree(b, hit.target),
         grab: hit.point,
+        hit,
+        moved: false,
         origin: b,
         x: e.clientX,
         y: e.clientY,
@@ -440,14 +492,56 @@ export default function Builder() {
 
   const startFromTray = (item: Item) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    carry.current = { what: "new", item, x: e.clientX, y: e.clientY, live: false, preview: null, seed: latest.current.seed };
+    carry.current = { what: "new", item, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", live: false, preview: null, seed: latest.current.seed };
+  };
+
+  /* Tapping a snack in the tray picks it. With a Bamba selected, a Bissli goes straight into it,
+     at a free spot facing you, and the Bamba stays selected so the next tap adds another. */
+  const chooseItem = (item: Item) => {
+    if (msSince(quietTap.current) < 350) return; // the end of a drag out of the tray
+    setTool({ mode: "add", item });
+    if (!sel || sel.kind !== "bamba" || !isRod(item.kind)) return;
+    const host = sel;
+    const q = quat(host.q);
+    const u = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+    const v = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    const cam = api.current?.camera.position.clone() ?? new THREE.Vector3(0, 3, 8);
+    const used = build.pieces.filter((p) => p.parent === host.id).map((p) => vec(p.pin ?? p.p));
+    let best: Hit | null = null;
+    let bestScore = -Infinity;
+    for (const off of [0, -0.3, 0.3, -0.6, 0.6]) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const h = surfaceOf(host, off, arr(u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v, Math.sin(a))));
+        if (!h) continue;
+        const P = vec(h.point);
+        const N = vec(h.normal);
+        let crowd = 0;
+        for (const U of used) crowd += Math.max(0, 0.55 - U.distanceTo(P)) * 6;
+        const score = N.dot(cam.clone().sub(P).normalize()) + 0.3 * N.y - crowd;
+        if (score > bestScore) {
+          bestScore = score;
+          best = h;
+        }
+      }
+    }
+    const piece = best && place(build, item, best, seed);
+    if (!piece || isFail(piece)) {
+      nope();
+      return say(piece && isFail(piece) ? piece.error : "No room on that Bamba. Try another one!");
+    }
+    setSeed((x) => (x + 389) % 1000);
+    dispatch({ type: "commit", build: addPiece(build, piece, item) });
+    squish();
+    if (item.spareId) setTool({ mode: "add", item: { kind: item.kind } });
+    say(`In it goes! Tap ${SHORT[item.kind]} again for another, or drag it where you like.`);
   };
 
   const onReady = useCallback((a: SceneApi) => {
     api.current = a;
   }, []);
 
-  const handlers = useMemo(() => ({ onTap, onHover, onPress }), [onTap, onHover, onPress]);
+  const handlers = useMemo(() => ({ onTap, onMiss, onHover, onPress }), [onTap, onMiss, onHover, onPress]);
 
   // A see-through preview of what a tap would add (mouse only).
   const ghost = useMemo(() => {
@@ -900,7 +994,7 @@ export default function Builder() {
             <TrayButton
               key={k}
               active={isAdd(k)}
-              onClick={() => setTool({ mode: "add", item: { kind: k } })}
+              onClick={() => chooseItem({ kind: k })}
               onPointerDown={startFromTray({ kind: k })}
               label={SHORT[k]}
             >
@@ -912,7 +1006,7 @@ export default function Builder() {
             <TrayButton
               key={s.id}
               active={tool.mode === "add" && tool.item.spareId === s.id}
-              onClick={() => setTool({ mode: "add", item: { kind: s.kind, len: s.len, spareId: s.id } })}
+              onClick={() => chooseItem({ kind: s.kind, len: s.len, spareId: s.id })}
               onPointerDown={startFromTray({ kind: s.kind, len: s.len, spareId: s.id })}
               label={`${toCm(s.len).toFixed(1)} cm`}
             >
