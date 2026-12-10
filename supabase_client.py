@@ -107,14 +107,16 @@ def generate_unsubscribe_token(email):
     from cryptography.fernet import Fernet
     fernet_key = os.getenv("FERNET_KEY")
     f = Fernet(fernet_key.encode())
-    # Encrypt and return as a URL-safe string
-    return f.encrypt(message.encode()).decode().replace('+', '-').replace('/', '_')
+    # Fernet tokens are already URL-safe base64, so they go into links as they are
+    return f.encrypt(message.encode()).decode()
 
 def verify_unsubscribe_token(token):
     """Verify an unsubscribe token and return the email if valid."""
     try:
-        # Replace URL-safe characters back
-        token = token.replace('-', '+').replace('_', '/')
+        # Fernet tokens are URL-safe base64 ('-' and '_'). Turning those into '+' and '/'
+        # used to be tolerated, but cryptography 51+ rejects it. Go the other way instead,
+        # so a link whose token got '+' or '/' along the way still works.
+        token = token.strip().replace('+', '-').replace('/', '_')
         
         # Decrypt using your Fernet key
         from cryptography.fernet import Fernet
