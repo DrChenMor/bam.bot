@@ -29,6 +29,7 @@ export function Nav() {
           <a href="#bamba" className="hidden hover:text-ink md:inline">Bamba</a>
           <a href="#bissli" className="hidden hover:text-ink md:inline">Bissli</a>
           <a href="#stores" className="hidden hover:text-ink md:inline">Stores</a>
+          <Link href="/build" className="hidden hover:text-ink md:inline">Snack Builder</Link>
           <a href="#geeks" className="hidden hover:text-ink lg:inline">Stats</a>
           <a href="#alerts" className="rounded-full bg-accent px-4 py-1.5 font-medium text-accent-ink">Get alerts</a>
         </div>
