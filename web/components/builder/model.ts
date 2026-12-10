@@ -675,10 +675,35 @@ function fall(pieces: Piece[], ids: Set<string>): Piece[] {
   return pieces;
 }
 
+/**
+ * An Onion ring is hollow, so on a Bissli it hangs: it drops until the top of its hole rests
+ * on the Bissli, instead of floating around it as if the hole were filled. Worked out from
+ * where the ring would sit centred, so doing it again changes nothing.
+ */
+function hangRings(b: Build): Piece[] {
+  let pieces = b.pieces;
+  for (const ring of b.pieces) {
+    const host = ring.kind === "ring" && ring.parent && ring.slide !== undefined ? find(b, ring.parent) : undefined;
+    if (!host || !isRod(host.kind)) continue;
+    const along = Y.clone().applyQuaternion(rodFrame(host, ring.slide!));
+    // straight down, but square to the Bissli; on an upright Bissli there's nothing to hang from
+    const down = new THREE.Vector3(0, -1, 0).addScaledVector(along, along.y);
+    if (down.length() < 0.25) continue;
+    down.normalize();
+    const gap = Math.max(0, RING.inner - ROD[host.kind].r);
+    const target = rodPoint(host, ring.slide!).addScaledVector(down, gap);
+    const shift = target.sub(vec(ring.p));
+    if (shift.lengthSq() < 1e-8) continue;
+    const ids = subtree(b, ring.id);
+    pieces = moveAll(pieces, ids, new THREE.Matrix4().makeTranslation(shift.x, shift.y, shift.z), ring.id);
+  }
+  return pieces;
+}
+
 /** Everything on the plate comes to rest. Pieces not stuck to anything fall on their own. */
 export function gravity(b: Build): Build {
   if (!b.pieces.length) return b;
-  let pieces = b.pieces;
+  let pieces = hangRings(b);
   for (const root of b.pieces.filter((p) => !p.parent || !find(b, p.parent))) {
     pieces = fall(pieces, subtree(b, root.id));
   }

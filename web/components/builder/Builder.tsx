@@ -134,7 +134,7 @@ const glass = "border border-[var(--line)] bg-[var(--glass)] shadow-[0_10px_40px
 /* ── The page ──────────────────────────────────────────────────────── */
 
 export default function Builder() {
-  const [hist, dispatch] = useReducer(histReducer, { past: [], now: emptyBuild(), future: [], fall: true });
+  const [hist, dispatch] = useReducer(histReducer, { past: [], now: emptyBuild(), future: [], fall: false });
   const build = hist.now;
   const [tool, setTool] = useState<Tool>({ mode: "add", item: { kind: "curly" } });
   const [selected, setSelected] = useState<string | null>(null);
@@ -185,7 +185,8 @@ export default function Builder() {
         if (!start && saved) localStorage.setItem(`${SAVE_KEY}-unreadable`, saved);
       }
       if (cancelled) return;
-      if (localStorage.getItem(GRAVITY_KEY) === "off") dispatch({ type: "gravity", on: false, apply: false });
+      // gravity is off unless you've switched it on before
+      if (localStorage.getItem(GRAVITY_KEY) === "on") dispatch({ type: "gravity", on: true, apply: false });
       setReady(true);
       // a link like /build?idea=dog starts from one of the ready-made builds
       const idea = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get("idea"));
