@@ -5,7 +5,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-
 import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { geometryFor, materialFor, shellFor } from "./geometry";
-import { PLATE, ROD, arr, quat, vec, type Hit, type Piece, type Q4, type Rod, type V3 } from "./model";
+import { PLATE, ROD, arr, quat, vec, type Hit, type Kind, type Piece, type Q4, type Rod, type V3 } from "./model";
 
 export type Burst = { id: number; at: V3; color: string };
 export type SceneApi = {
@@ -17,10 +17,22 @@ export type SceneApi = {
   onLevel: (x: number, y: number, height: number) => V3 | null;
   /** Turn camera dragging on or off (off while a piece is being carried). */
   orbit: (on: boolean) => void;
+  /** The nearest piece of one of these kinds within `px` of a screen point, as a hit on its skin. */
+  near: (x: number, y: number, px: number, kinds: Kind[], skip?: Set<string>) => Hit | null;
 };
 
+const tapAt = (e: ThreeEvent<MouseEvent | PointerEvent>): TapAt => {
+  const n = e.nativeEvent as PointerEvent;
+  return { x: n.clientX, y: n.clientY, touch: !!n.pointerType && n.pointerType !== "mouse" };
+};
+
+/** Where on the screen a tap landed, and whether it was a finger (fingers get a bigger reach). */
+export type TapAt = { x: number; y: number; touch: boolean };
+
 export type Handlers = {
-  onTap: (hit: Hit) => void;
+  onTap: (hit: Hit, at?: TapAt) => void;
+  /** A tap that hit nothing at all (the background above the plate). */
+  onMiss: (at: TapAt) => void;
   onHover: (hit: Hit | null) => void;
   onPress: (hit: Hit, e: PointerEvent) => void;
 };
@@ -80,8 +92,10 @@ const PieceMesh = memo(function PieceMesh({
       geometry={geo}
       material={mat}
       scale={ghost ? 1 : 0.001}
-      raycast={ghost || lifted ? noRaycast : undefined}
-      userData={ghost ? undefined : { hitId: piece.id }}
+      // pass the normal raycast back explicitly: going back to `undefined` leaves the old one in place,
+      // which made a piece untappable for good after it had been picked up once
+      raycast={ghost || lifted ? noRaycast : THREE.Mesh.prototype.raycast}
+      userData={ghost ? undefined : { hitId: piece.id, kind: piece.kind }}
       renderOrder={ghost ? 2 : 0}
       onPointerDown={
         ghost
@@ -98,7 +112,7 @@ const PieceMesh = memo(function PieceMesh({
           : (e) => {
               e.stopPropagation();
               if (e.delta > 8) return;
-              handlers.onTap(hitFrom(e, piece.id));
+              handlers.onTap(hitFrom(e, piece.id), tapAt(e));
             }
       }
       onPointerMove={
@@ -136,7 +150,7 @@ function Plate({ handlers }: { handlers: Handlers }) {
       onClick={(e) => {
         e.stopPropagation();
         if (e.delta > 8) return;
-        handlers.onTap(hitFrom(e, PLATE));
+        handlers.onTap(hitFrom(e, PLATE), tapAt(e));
       }}
       onPointerMove={(e) => {
         e.stopPropagation();
@@ -267,6 +281,40 @@ function Bridge({ onReady }: { onReady: (api: SceneApi) => void }) {
       orbit: (on) => {
         if (controls) controls.enabled = on;
       },
+      near: (x, y, px, kinds, skip) => {
+        // walk along each candidate piece's middle on screen and find the closest point to the finger
+        const r = gl.domElement.getBoundingClientRect();
+        const box = new THREE.Box3();
+        const w = new THREE.Vector3();
+        let best: { mesh: THREE.Mesh; sx: number; sy: number } | null = null;
+        let bestD = px;
+        scene.traverse((o) => {
+          const id = o.userData?.hitId as string | undefined;
+          const kind = o.userData?.kind as Kind | undefined;
+          if (!id || !kind || !kinds.includes(kind) || skip?.has(id) || !(o instanceof THREE.Mesh)) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          box.copy(o.geometry.boundingBox!);
+          const mid = box.getCenter(new THREE.Vector3());
+          for (let i = 0; i <= 10; i++) {
+            w.set(mid.x, box.min.y + ((box.max.y - box.min.y) * i) / 10, mid.z).applyMatrix4(o.matrixWorld).project(camera);
+            if (w.z > 1) continue;
+            const sx = r.left + ((w.x + 1) / 2) * r.width;
+            const sy = r.top + ((1 - w.y) / 2) * r.height;
+            const d = Math.hypot(sx - x, sy - y);
+            if (d < bestD) {
+              bestD = d;
+              best = { mesh: o, sx, sy };
+            }
+          }
+        });
+        if (!best) return null;
+        const { mesh, sx, sy } = best as { mesh: THREE.Mesh; sx: number; sy: number };
+        aim(sx, sy);
+        const [h] = ray.intersectObject(mesh, false);
+        if (!h) return null;
+        const n = h.face ? h.face.normal.clone().transformDirection(mesh.matrixWorld) : new THREE.Vector3(0, 1, 0);
+        return { target: mesh.userData.hitId as string, point: arr(h.point), normal: arr(n) };
+      },
     });
   }, [gl, camera, scene, controls, onReady]);
   return null;
@@ -284,6 +332,14 @@ function FitCamera() {
     if (aspect >= 1) return;
     const k = Math.pow(1 / aspect, 0.8);
     camera.position.sub(TARGET).multiplyScalar(k).add(TARGET);
+  }, [camera, size]);
+  // On a tall phone screen the tray and the piece panel take the bottom, so show the plate higher up,
+  // in the open space above them (the picture is shifted, the camera and taps stay exact).
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || !size.width) return;
+    if (size.width / size.height < 1) camera.setViewOffset(size.width, size.height, 0, size.height * 0.15, size.width, size.height);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
   }, [camera, size]);
   return null;
 }
@@ -313,6 +369,10 @@ export default function Scene({
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       camera={{ position: [6.5, 6.2, 11], fov: 34 }}
+      onPointerMissed={(e) => {
+        const n = e as PointerEvent;
+        if (e.type === "click") handlers.onMiss({ x: n.clientX, y: n.clientY, touch: !!n.pointerType && n.pointerType !== "mouse" });
+      }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;

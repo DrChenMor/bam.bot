@@ -8,10 +8,25 @@ import * as THREE from "three";
 import { bambaGeometry } from "./geometry";
 import {
   PLATE, addPiece, arr, emptyBuild, gravity, isFail, place, quat, rodEnds, rodPoint, setSlide, settle, vec,
-  type Build, type Hit, type Item, type Kind, type V3,
+  type Build, type Hit, type Item, type Kind, type Piece, type V3,
 } from "./model";
 
 const Y = new THREE.Vector3(0, 1, 0);
+
+/** Where a ray aimed at a Bamba (coming from `dir`, `offset` along its length) meets its skin. */
+export function surfaceOf(h: Piece, offset: number, dir: V3): Hit | null {
+  const mesh = new THREE.Mesh(bambaGeometry(h.seed));
+  mesh.position.copy(vec(h.p));
+  mesh.quaternion.copy(quat(h.q));
+  mesh.updateMatrixWorld(true);
+  const long = Y.clone().applyQuaternion(mesh.quaternion);
+  const D = vec(dir).normalize();
+  const origin = vec(h.p).addScaledVector(long, offset).addScaledVector(D, 6);
+  const [i] = new THREE.Raycaster(origin, D.clone().negate()).intersectObject(mesh);
+  if (!i) return null;
+  const n = i.face!.normal.clone().transformDirection(mesh.matrixWorld);
+  return { target: h.id, point: arr(i.point), normal: arr(n) };
+}
 
 class Kit {
   b: Build = emptyBuild();
@@ -36,17 +51,7 @@ class Kit {
 
   /** Where a ray aimed at this Bamba (from `dir`, `offset` along its length) meets its skin. */
   private surface(id: string, offset: number, dir: V3): Hit {
-    const h = this.b.pieces.find((p) => p.id === id)!;
-    const mesh = new THREE.Mesh(bambaGeometry(h.seed));
-    mesh.position.copy(vec(h.p));
-    mesh.quaternion.copy(quat(h.q));
-    mesh.updateMatrixWorld(true);
-    const long = Y.clone().applyQuaternion(mesh.quaternion);
-    const D = vec(dir).normalize();
-    const origin = vec(h.p).addScaledVector(long, offset).addScaledVector(D, 6);
-    const [i] = new THREE.Raycaster(origin, D.clone().negate()).intersectObject(mesh);
-    const n = i.face!.normal.clone().transformDirection(mesh.matrixWorld);
-    return { target: id, point: arr(i.point), normal: arr(n) };
+    return surfaceOf(this.b.pieces.find((p) => p.id === id)!, offset, dir)!;
   }
 
   /** Push something into a Bamba. `offset` runs along the Bamba (its long axis points to -X when it's the body). */
