@@ -1,4 +1,5 @@
 import { Footer, Nav } from "@/components/Chrome";
+import { BuilderSection } from "@/components/BuilderSection";
 import { Intro3D } from "@/components/Intro3D";
 import { BambaSection, BissliSection, RestSection, Specs, StoresSection } from "@/components/Sections";
 import { RandomPopup } from "@/components/Sheets";
@@ -47,6 +48,7 @@ export default async function Home() {
         <BissliSection data={data} />
         <StoresSection data={data} checkedAt={perthTime(data.lastCheck, true)} />
         <RestSection data={data} />
+        <BuilderSection />
         <Stats stats={stats} />
         <Specs image={b100?.image ?? null} storeCount={data.stores.length} />
         <Signup stores={data.stores.map((s) => ({ key: s.key, name: s.name }))} />

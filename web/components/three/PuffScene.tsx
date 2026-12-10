@@ -12,6 +12,8 @@ import { Environment, Lightformer } from "@react-three/drei";
 import type { MotionValue } from "motion/react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { bambaGeometry, materialFor } from "../builder/geometry";
+import { rng } from "./textures";
 
 const BLUE = "#2251d1";
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -21,14 +23,6 @@ const easeOutBack = (x: number) => {
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
 const easeOutExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
-
-/* Deterministic random so server/client and re-renders agree. */
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-}
 
 /* ── Pouch ─────────────────────────────────────────────────────────── */
 
@@ -176,8 +170,8 @@ const PEEKERS = [
 function Pouch({ progress, start }: { progress: MotionValue<number>; start: number }) {
   const group = useRef<THREE.Group>(null);
   const geo = useMemo(() => pouchGeometry(), []);
-  const peekGeo = useMemo(() => puffGeometry(77), []);
-  const peekBump = useMemo(() => porousTexture(), []);
+  const peekGeo = useMemo(() => puffGeometry(3), []);
+  const peekMat = useMemo(() => materialFor("bamba", 3), []);
   const label = useMemo(() => labelTexture(), []);
   const { pointer } = useThree();
   const tilt = useRef({ x: 0, y: 0 });
@@ -213,9 +207,7 @@ function Pouch({ progress, start }: { progress: MotionValue<number>; start: numb
         <meshStandardMaterial color="#3a2a0c" roughness={1} />
       </mesh>
       {PEEKERS.map(([x, y, z, rz, rx], i) => (
-        <mesh key={i} geometry={peekGeo} position={[x, H / 2 + y - 0.05, z]} rotation={[rx, 0, rz]}>
-          <meshStandardMaterial color="#d6ad4a" roughness={0.95} bumpMap={peekBump} bumpScale={3.2} envMapIntensity={0.4} />
-        </mesh>
+        <mesh key={i} geometry={peekGeo} material={peekMat} position={[x, H / 2 + y - 0.05, z]} rotation={[rx, 0, rz]} />
       ))}
     </group>
   );
@@ -223,80 +215,21 @@ function Pouch({ progress, start }: { progress: MotionValue<number>; start: numb
 
 /* ── Puffs ─────────────────────────────────────────────────────────── */
 
+/* The same Bamba as the Snack Builder (shape, powdery surface and all), shrunk to fit the scene. */
+const PUFF_SCALE = 0.27;
 function puffGeometry(seed: number) {
-  const r = rng(seed);
-  const len = 0.34 + r() * 0.16;
-  const g = new THREE.CapsuleGeometry(0.115, len, 10, 28, 16);
-  const pos = g.attributes.position;
-  const curve = 0.25 + r() * 0.45; // gentle bend, not a curl
-  const Rc = 1 / curve;
-  const a = r() * 10;
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i);
-    const y = pos.getY(i);
-    let z = pos.getZ(i);
-    // slightly uneven thickness along the length, a touch flattened, fine crinkle on the surface
-    const thick = 1 + 0.08 * Math.sin(y * 7 + a) + 0.04 * Math.sin(y * 17 + a * 2);
-    const crinkle = 1 + 0.022 * Math.sin(x * 60 + y * 41 + a) * Math.cos(z * 55 + y * 23);
-    x *= thick * crinkle * 1.06;
-    z *= thick * crinkle * 0.94;
-    // bend around a circle of radius Rc
-    const ang = y / Rc;
-    pos.setXYZ(i, Rc - (Rc - x) * Math.cos(ang), (Rc - x) * Math.sin(ang), z);
-  }
-  g.computeVertexNormals();
+  const g = bambaGeometry(seed, true).clone();
+  g.scale(PUFF_SCALE, PUFF_SCALE, PUFF_SCALE);
   g.center();
   return g;
-}
-
-/* Pumice / dense-foam surface: fine sandy grain plus lots of little pits with lighter rims. */
-function porousTexture() {
-  const size = 512;
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d")!;
-  const r = rng(3);
-
-  // sandy grain, pixel by pixel
-  const img = ctx.createImageData(size, size);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 140 + (r() - 0.5) * 70;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-
-  // pores: a dark pit with a slightly raised (lighter) rim, many sizes, wrapping at the edges
-  const pore = (x: number, y: number, rad: number) => {
-    for (const dx of [0, -size, size]) {
-      for (const dy of [0, -size, size]) {
-        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad * 1.45);
-        g.addColorStop(0, "rgba(25,25,25,0.95)");
-        g.addColorStop(0.6, "rgba(60,60,60,0.7)");
-        g.addColorStop(0.72, "rgba(205,205,205,0.55)");
-        g.addColorStop(1, "rgba(150,150,150,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x + dx, y + dy, rad * 1.45, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  };
-  for (let i = 0; i < 2600; i++) pore(r() * size, r() * size, 0.6 + Math.pow(r(), 3) * 6.5);
-
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 3);
-  t.anisotropy = 4;
-  return t;
 }
 
 type PuffData = { dir: THREE.Vector3; r: number; speed: number; phase: number; axis: THREE.Vector3; spin: number; scale: number; delay: number; push: number };
 
 function PuffSwarm({ count, variant, progress, start }: { count: number; variant: number; progress: MotionValue<number>; start: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => puffGeometry(11 + variant * 31), [variant]);
-  const bump = useMemo(() => porousTexture(), []);
+  const geo = useMemo(() => puffGeometry(variant), [variant]);
+  const mat = useMemo(() => materialFor("bamba", variant), [variant]);
   const data = useMemo<PuffData[]>(() => {
     const r = rng(101 + variant * 977);
     return Array.from({ length: count }, () => {
@@ -329,11 +262,12 @@ function PuffSwarm({ count, variant, progress, start }: { count: number; variant
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    // start hidden inside the pouch, each puff a slightly different shade of toasted
+    // start hidden inside the pouch, each puff a touch more or less toasted
+    // (a little over 1, to make up for this scene's darker lighting compared with the builder)
     const r = rng(55 + variant);
     const c = new THREE.Color();
-    const a = new THREE.Color("#d6ad4a");
-    const b = new THREE.Color("#e0bb52");
+    const a = new THREE.Color(1.26, 1.18, 1.03);
+    const b = new THREE.Color(1.13, 1.02, 0.86);
     for (let i = 0; i < count; i++) {
       mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0));
       c.copy(a).lerp(b, r()).offsetHSL(0, 0, (r() - 0.5) * 0.03);
@@ -365,9 +299,7 @@ function PuffSwarm({ count, variant, progress, start }: { count: number; variant
   });
 
   return (
-    <instancedMesh ref={ref} args={[geo, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#ffffff" envMapIntensity={0.4} roughness={0.95} bumpMap={bump} bumpScale={3.2} />
-    </instancedMesh>
+    <instancedMesh ref={ref} args={[geo, mat, count]} frustumCulled={false} />
   );
 }
 
