@@ -3,47 +3,6 @@
   [
    {
     "store": "Dianella",
-    "timestamp": "2026-11-25T20:39:17.251405+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": true
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": false
-     },
-     {
-      "name": "Osem Bamba Snacks Hazelnut Filling | 60g",
-      "price": "$4.50",
-      "available": true
-     }
-    ]
-   },
-   {
-    "store": "Mirrabooka",
-    "timestamp": "2026-11-25T20:39:35.129104+08:00",
-    "available": true,
-    "products": [
-     {
-      "name": "Osem Bamba Peanut Snack | 100g",
-      "price": "$4.00",
-      "available": false
-     },
-     {
-      "name": "Osem Bamba Peanut Snack KB | 25g",
-      "price": "$2.00",
-      "available": true
-     }
-    ]
-   }
-  ],
-  [
-   {
-    "store": "Dianella",
     "timestamp": "2026-11-26T12:52:53.989607+08:00",
     "available": true,
     "products": [
@@ -6409,6 +6368,74 @@
     "store": "Forest Lakes",
     "key": "forest-lakes",
     "timestamp": "2026-12-09T15:59:54.983336+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0306",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Dianella",
+    "key": "dianella",
+    "timestamp": "2026-12-10T09:15:24.779827+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0256",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Mirrabooka",
+    "key": "mirrabooka",
+    "timestamp": "2026-12-10T09:17:42.008039+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0314",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Flinders Square",
+    "key": "flinders-square",
+    "timestamp": "2026-12-10T09:19:59.303121+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0347",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Galleria",
+    "key": "galleria",
+    "timestamp": "2026-12-10T09:08:31.509718+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0334",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Inglewood",
+    "key": "inglewood",
+    "timestamp": "2026-12-10T09:11:03.270052+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0383",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Forest Lakes",
+    "key": "forest-lakes",
+    "timestamp": "2026-12-10T09:12:50.234252+08:00",
     "ok": false,
     "available": false,
     "location": "0306",
