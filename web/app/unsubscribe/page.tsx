@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Chrome";
 import { UnsubscribeForm } from "./UnsubscribeForm";
 
-export const metadata: Metadata = { title: "Unsubscribe", robots: { index: false, follow: false } };
+// Crawlable on purpose (not blocked in robots.txt), so Google can read the noindex and keep it out of results.
+export const metadata: Metadata = { title: "Unsubscribe", alternates: { canonical: "/unsubscribe" }, robots: { index: false, follow: false } };
 
 export default function UnsubscribePage() {
   return (

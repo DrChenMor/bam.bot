@@ -333,7 +333,7 @@ def subject_for(changes, labels):
 FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif"
 INK, GREY, LIGHT, LINE = "#1d1d1f", "#6e6e73", "#f5f5f7", "#d2d2d7"
 GREEN, ORANGE, BLUE = "#008009", "#b64400", "#0066cc"
-SPONSOR_URL = "https://www.train2aus.com/?utm_source=bambot&utm_medium=sponsor"
+SPONSOR_URL = "https://www.train2aus.com/?utm_source=bambot&utm_medium=email&utm_campaign=bambot_sponsor&utm_content=alert_email"
 
 TAGLINES = {
     "bamba-100": "The original. In its most generous size.",
