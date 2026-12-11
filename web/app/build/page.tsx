@@ -46,6 +46,18 @@ export default function BuildPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {/* The builder is a 3D canvas that only draws in the browser, so this is what search engines and screen readers read. */}
+      <div className="sr-only">
+        <h1>Snack Builder: build animals out of Bamba and Bissli, in 3D</h1>
+        <p>{DESCRIPTION}</p>
+        <p>
+          Pick a Bissli (Grill, Falafel, Smokey or Onion ring) and tap a Bamba to push it in. Hold a piece to move it, turn gravity on to see if
+          your animal stands, then send it to friends as a link or a photo.
+        </p>
+        <p>
+          Made by <a href={siteUrl()}>BamBot WA</a>, the free Bamba and Bissli stock tracker for Perth Coles stores.
+        </p>
+      </div>
       <BuilderLoader />
     </>
   );

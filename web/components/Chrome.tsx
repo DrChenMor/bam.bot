@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 
-const SPONSOR_URL = "https://www.train2aus.com/?utm_source=bambot&utm_medium=sponsor";
+// Tagged so the blog's analytics show visits from BamBot, and from which spot on the site
+const SPONSOR_URL = (spot: string) => `https://www.train2aus.com/?utm_source=bambot&utm_medium=website&utm_campaign=bambot_sponsor&utm_content=${spot}`;
 
 export function Nav() {
   return (
@@ -15,7 +16,7 @@ export function Nav() {
           <span aria-hidden className="h-5 w-px shrink-0 bg-line" />
           {/* white pill: Train2Aus' logo has dark lettering, so it needs a light backdrop on the dark bar too */}
           <a
-            href={SPONSOR_URL}
+            href={SPONSOR_URL("header")}
             target="_blank"
             rel="noopener"
             aria-label="Sponsored by Train2Aus"
@@ -45,7 +46,7 @@ export function Footer() {
         <p className="text-[13px]">Sponsored by</p>
         {/* white pill: the logo has dark lettering, so it needs a light backdrop in dark mode too */}
         <a
-          href={SPONSOR_URL}
+          href={SPONSOR_URL("footer")}
           target="_blank"
           rel="noopener"
           aria-label="Train2Aus, a blog about moving to and living in Australia"
@@ -75,7 +76,12 @@ export function Footer() {
         </div>
         <div>
           <p className="font-medium text-ink">Credits</p>
-          <p className="mt-2">Created by Chen Mor</p>
+          <p className="mt-2">
+            Created by{" "}
+            <a href="https://www.linkedin.com/in/chenmor/" target="_blank" rel="noopener" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+              Chen Mor
+            </a>
+          </p>
           <p className="mt-1">All rights reserved to no one.</p>
         </div>
       </div>
