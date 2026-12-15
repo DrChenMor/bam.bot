@@ -2,41 +2,6 @@
  "runs": [
   [
    {
-    "store": "Galleria",
-    "key": "galleria",
-    "timestamp": "2026-11-30T05:13:20.959510+08:00",
-    "ok": true,
-    "available": false,
-    "location": "0334",
-    "listed": false,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Noranda Square",
-    "key": "noranda-square",
-    "timestamp": "2026-11-30T05:12:00.196351+08:00",
-    "ok": true,
-    "available": false,
-    "location": "0344",
-    "listed": false,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Balcatta",
-    "key": "balcatta",
-    "timestamp": "2026-11-30T05:10:07.474421+08:00",
-    "ok": true,
-    "available": false,
-    "location": "0378",
-    "listed": false,
-    "blocked": false,
-    "products": []
-   }
-  ],
-  [
-   {
     "store": "Ocean Keys",
     "key": "ocean-keys",
     "timestamp": "2026-11-30T05:30:12.557263+08:00",
@@ -6366,6 +6331,74 @@
     "store": "Forest Lakes",
     "key": "forest-lakes",
     "timestamp": "2026-12-14T19:12:14.927361+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0306",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Dianella",
+    "key": "dianella",
+    "timestamp": "2026-12-15T16:02:36.916393+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0256",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Mirrabooka",
+    "key": "mirrabooka",
+    "timestamp": "2026-12-15T15:55:43.489091+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0314",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Flinders Square",
+    "key": "flinders-square",
+    "timestamp": "2026-12-15T16:00:30.294341+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0347",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Galleria",
+    "key": "galleria",
+    "timestamp": "2026-12-15T15:58:19.700135+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0334",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Noranda Square",
+    "key": "noranda-square",
+    "timestamp": "2026-12-15T16:07:16.005432+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0344",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Forest Lakes",
+    "key": "forest-lakes",
+    "timestamp": "2026-12-15T16:05:09.588387+08:00",
     "ok": false,
     "available": false,
     "location": "0306",
