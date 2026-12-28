@@ -4,74 +4,6 @@
    {
     "store": "Dianella",
     "key": "dianella",
-    "timestamp": "2026-12-13T18:22:33.966910+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0256",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Mirrabooka",
-    "key": "mirrabooka",
-    "timestamp": "2026-12-13T18:27:29.957455+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0314",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Flinders Square",
-    "key": "flinders-square",
-    "timestamp": "2026-12-13T18:29:55.353640+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0347",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Galleria",
-    "key": "galleria",
-    "timestamp": "2026-12-13T18:33:56.816098+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0334",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Ocean Keys",
-    "key": "ocean-keys",
-    "timestamp": "2026-12-13T18:32:07.089754+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0375",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   },
-   {
-    "store": "Forest Lakes",
-    "key": "forest-lakes",
-    "timestamp": "2026-12-13T18:24:49.551148+08:00",
-    "ok": false,
-    "available": false,
-    "location": "0306",
-    "listed": true,
-    "blocked": false,
-    "products": []
-   }
-  ],
-  [
-   {
-    "store": "Dianella",
-    "key": "dianella",
     "timestamp": "2026-12-14T10:05:44.045895+08:00",
     "ok": false,
     "available": false,
@@ -2021,6 +1953,74 @@
     "store": "Forest Lakes",
     "key": "forest-lakes",
     "timestamp": "2026-12-28T11:29:42.334948+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0306",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   }
+  ],
+  [
+   {
+    "store": "Dianella",
+    "key": "dianella",
+    "timestamp": "2026-12-28T21:10:32.631905+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0256",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Mirrabooka",
+    "key": "mirrabooka",
+    "timestamp": "2026-12-28T21:03:54.449112+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0314",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Flinders Square",
+    "key": "flinders-square",
+    "timestamp": "2026-12-28T21:08:13.988501+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0347",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Inglewood",
+    "key": "inglewood",
+    "timestamp": "2026-12-28T21:12:43.917530+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0383",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Balcatta",
+    "key": "balcatta",
+    "timestamp": "2026-12-28T21:14:57.111526+08:00",
+    "ok": false,
+    "available": false,
+    "location": "0378",
+    "listed": true,
+    "blocked": false,
+    "products": []
+   },
+   {
+    "store": "Forest Lakes",
+    "key": "forest-lakes",
+    "timestamp": "2026-12-28T21:06:18.094731+08:00",
     "ok": false,
     "available": false,
     "location": "0306",
